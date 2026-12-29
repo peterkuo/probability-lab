@@ -4,19 +4,49 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="probability-lab — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f3f1ea">
+  <meta name="apple-mobile-web-app-title" content="Probability Lab">
+  <meta name="description" content="Probability Lab — interactive offline Web Crypto probability simulator for Coin Binomial, Multi-Dice Sum, Galton Pegboard, and Box-Muller Normal distributions.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="probability-lab">
-  <meta property="og:description" content="probability-lab — a simple offline counter for phones, tablets and desktops.">
-  <title>probability-lab</title>
+  <meta property="og:title" content="Probability Lab">
+  <meta property="og:description" content="Interactive offline Web Crypto probability simulator for Coin Binomial, Multi-Dice Sum, Galton Pegboard, and Box-Muller Normal distributions.">
+  <title>Probability Lab</title>
+  <script>
+    (() => {
+      const supported = ['en','zh-TW','zh-CN','ja','ko','es','pt','fr','de','it','ru','tr','ar','hi','bn','id','vi','th'];
+      function match(tag) {
+        if (!tag) return '';
+        const parts = String(tag).toLowerCase().replace(/_/g, '-').split('-');
+        const base = parts[0];
+        if (base === 'zh') {
+          if (parts.includes('hant')) return 'zh-TW';
+          if (parts.includes('hans')) return 'zh-CN';
+          return parts.some(p => p === 'tw' || p === 'hk' || p === 'mo') ? 'zh-TW' : 'zh-CN';
+        }
+        return supported.includes(base) ? base : '';
+      }
+      let code = '';
+      try { code = match(new URLSearchParams(location.search).get('lang')); } catch {}
+      if (!code) { try { code = match(localStorage.getItem('probability-lab.language')); } catch {} }
+      if (!code) {
+        try {
+          const primary = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+          code = match(primary);
+        } catch {}
+      }
+      code = code || 'en';
+      document.documentElement.lang = code;
+      document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    })();
+  </script>
   <!-- web:head -->
-  <link rel="manifest" href="./manifest.webmanifest">
+  <link id="manifestLink" rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./icons/app-192.png">
   <link rel="apple-touch-icon" href="./icons/app-180.png">
   <link rel="stylesheet" href="./style.css">
   <script defer src="./version.js"></script>
   <script defer src="./locales.js"></script>
+  <script defer src="./prob-core.js"></script>
   <script defer src="./app.js"></script>
   <script defer src="./site.js"></script>
   <script defer src="./download.js"></script>
@@ -24,21 +54,139 @@
   <!-- /web:head -->
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">probability-lab</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <strong id="appTitle" data-text="appName">Probability Lab</strong>
+        <span class="byline" dir="ltr"><small id="version"></small> · by TaiOne</span>
+      </div>
+      <div class="top-actions">
+        <button id="share" type="button" class="icon-text-btn" data-role="share" aria-label="Share">
+          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" focusable="false">
+            <path d="M13 4.5a2.2 2.2 0 1 0 0 .01M5.5 10a2.2 2.2 0 1 0 0 .01M13 15.5a2.2 2.2 0 1 0 0 .01M7.4 8.9l3.8-2.2M7.4 11.1l3.8 2.2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+          </svg>
+          <span data-text="share">Share</span>
+        </button>
+        <button id="help" type="button" class="help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <noscript>
+      <p class="noscript-banner">JavaScript is required to run interactive Web Crypto probability simulations locally in your browser.</p>
+    </noscript>
+
+    <div class="workspace">
+      <section class="panel result-panel" aria-labelledby="appTitle">
+        <div id="expModeGroup" class="segmented-group four-seg" role="radiogroup" aria-label="Experiment">
+          <button id="expCoinsBtn" type="button" class="seg-btn" role="radio" aria-checked="true" data-kind="coins" data-text="expCoins">Coin Binomial</button>
+          <button id="expDiceBtn" type="button" class="seg-btn" role="radio" aria-checked="false" data-kind="dice" data-text="expDice">Dice Sum</button>
+          <button id="expGaltonBtn" type="button" class="seg-btn" role="radio" aria-checked="false" data-kind="galton" data-text="expGalton">Galton Board</button>
+          <button id="expNormalBtn" type="button" class="seg-btn" role="radio" aria-checked="false" data-kind="normal" data-text="expNormal">Normal N(0,1)</button>
+        </div>
+
+        <div class="stats-grid" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-label" data-text="statTrialsLabel">Trials (n)</span>
+            <strong id="statTrialsVal" class="stat-val" dir="ltr">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" data-text="statMeanLabel">Mean / Theory μ</span>
+            <strong id="statMeanVal" class="stat-val" dir="ltr">—</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" data-text="statSdLabel">SD / Theory σ</span>
+            <strong id="statSdVal" class="stat-val" dir="ltr">—</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" data-text="statDiffLabel">Max |ΔP|</span>
+            <strong id="statMaxDiffVal" class="stat-val accent-val" dir="ltr">—</strong>
+          </div>
+        </div>
+
+        <div id="chartBox" class="chart-box">
+          <div class="chart-legend">
+            <span class="legend-item"><i class="swatch-bar"></i><span data-text="legendEmpirical">Empirical</span></span>
+            <span class="legend-item"><i class="swatch-dot"></i><span data-text="legendTheory">Theoretical</span></span>
+          </div>
+          <svg id="distSvg" class="dist-svg" viewBox="0 0 620 250" dir="ltr" role="img" aria-label="Empirical vs theoretical distribution chart"></svg>
+        </div>
+
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <label for="manualCopyArea" data-text="manualCopyHint">Select and copy manually:</label>
+          <textarea id="manualCopyArea" rows="3" readonly></textarea>
+        </div>
+
+        <p id="validationMsg" class="validation-msg" role="alert" hidden></p>
+
+        <div class="primary-actions">
+          <button id="run1000Btn" type="button" class="primary-btn">
+            <span data-text="run1000Label">+1,000 trials</span>
+            <kbd class="key-hint" dir="ltr">Space</kbd>
+          </button>
+        </div>
+
+        <div class="batch-actions">
+          <button id="run1Btn" type="button" class="secondary-btn" dir="ltr">+1</button>
+          <button id="run100Btn" type="button" class="secondary-btn" dir="ltr">+100</button>
+          <button id="run10000Btn" type="button" class="secondary-btn" dir="ltr">+10,000</button>
+          <button id="resetTrialsBtn" type="button" class="secondary-btn danger-text" data-text="resetBtn">Reset</button>
+        </div>
+      </section>
+
+      <section class="panel control-panel" id="settingsPanel" aria-label="Experiment parameters">
+        <div class="block-group">
+          <div class="field">
+            <label id="paramLabel" for="paramInput" data-text="paramCoinsLabel">Coins per trial N (1–20)</label>
+            <div class="stepper-row">
+              <button id="paramDec" type="button" class="step-btn" aria-label="−" dir="ltr">−</button>
+              <input id="paramInput" type="text" inputmode="numeric" value="10" dir="ltr" autocomplete="off">
+              <button id="paramInc" type="button" class="step-btn" aria-label="+" dir="ltr">+</button>
+            </div>
+          </div>
+          <p id="formulaNote" class="formula-note" dir="ltr">—</p>
+        </div>
+
+        <div id="binsTableBlock" class="block-group border-top">
+          <div class="table-head-row">
+            <span class="group-heading" data-text="tableTitle">Empirical vs theoretical distribution</span>
+          </div>
+          <div id="binsTableWrap" class="table-wrap">
+            <table class="bins-table">
+              <thead>
+                <tr>
+                  <th data-text="colBin">Bin</th>
+                  <th data-text="colCount">Count</th>
+                  <th data-text="colEmpirical">Empirical</th>
+                  <th data-text="colTheory">Theory</th>
+                  <th dir="ltr">Δ</th>
+                </tr>
+              </thead>
+              <tbody id="binsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="utility-actions">
+          <button id="copyStatsBtn" type="button" class="secondary-btn">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+              <rect x="7" y="7" width="9.5" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M4.5 13H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/>
+            </svg>
+            <span data-text="copyStats">Copy table</span>
+          </button>
+          <button id="exportCsvBtn" type="button" class="secondary-btn">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+              <path d="M10 3.5v8.5m0 0l-3.2-3.2M10 12l3.2-3.2M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span data-text="exportCsv">CSV</span>
+          </button>
+        </div>
+      </section>
+    </div>
   </main>
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
@@ -46,7 +194,7 @@
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+    <p class="guide-intro" data-text="guideIntro">Simulates classic discrete and continuous probability distributions locally via Web Crypto CSPRNG, comparing live Welford empirical statistics against exact theoretical curves to demonstrate the Law of Large Numbers and Central Limit Theorem.</p>
     <!-- web:install -->
     <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
     <p data-text="browserUpdates"></p>

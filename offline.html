@@ -4,103 +4,913 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="author" content="TaiOne">
-  <meta name="theme-color" content="#f5f3ec">
-  <meta name="description" content="probability-lab — a simple offline counter for phones, tablets and desktops.">
+  <meta name="theme-color" content="#f3f1ea">
+  <meta name="apple-mobile-web-app-title" content="Probability Lab">
+  <meta name="description" content="Probability Lab — interactive offline Web Crypto probability simulator for Coin Binomial, Multi-Dice Sum, Galton Pegboard, and Box-Muller Normal distributions.">
   <meta property="og:type" content="website">
-  <meta property="og:title" content="probability-lab">
-  <meta property="og:description" content="probability-lab — a simple offline counter for phones, tablets and desktops.">
-  <title>probability-lab</title>
+  <meta property="og:title" content="Probability Lab">
+  <meta property="og:description" content="Interactive offline Web Crypto probability simulator for Coin Binomial, Multi-Dice Sum, Galton Pegboard, and Box-Muller Normal distributions.">
+  <title>Probability Lab</title>
+  <script>
+    (() => {
+      const supported = ['en','zh-TW','zh-CN','ja','ko','es','pt','fr','de','it','ru','tr','ar','hi','bn','id','vi','th'];
+      function match(tag) {
+        if (!tag) return '';
+        const parts = String(tag).toLowerCase().replace(/_/g, '-').split('-');
+        const base = parts[0];
+        if (base === 'zh') {
+          if (parts.includes('hant')) return 'zh-TW';
+          if (parts.includes('hans')) return 'zh-CN';
+          return parts.some(p => p === 'tw' || p === 'hk' || p === 'mo') ? 'zh-TW' : 'zh-CN';
+        }
+        return supported.includes(base) ? base : '';
+      }
+      let code = '';
+      try { code = match(new URLSearchParams(location.search).get('lang')); } catch {}
+      if (!code) { try { code = match(localStorage.getItem('probability-lab.language')); } catch {} }
+      if (!code) {
+        try {
+          const primary = (navigator.languages && navigator.languages[0]) || navigator.language || '';
+          code = match(primary);
+        } catch {}
+      }
+      code = code || 'en';
+      document.documentElement.lang = code;
+      document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    })();
+  </script>
   <meta name="robots" content="noindex">
   <style>
-:root { --bg:#f5f3ec; --surface:#fffef9; --ink:#2c382f; --accent:#345747; --line:#e5e5dc; --radius:12px; --tap-min:44px; font: 100%/1.5 system-ui,sans-serif; background:var(--bg); color:var(--ink) }
-* { box-sizing:border-box }
-[hidden] { display: none !important; }
-/* Keep the backdrop full-bleed and the header below the upper blur. */
-:root { --top-gap: 40px }
-@supports (height: 1svh) {
-  :root { --top-gap: clamp(40px,6svh,72px) }
+:root {
+  --bg: #f3f1ea;
+  --surface: #fffef9;
+  --surface-alt: #eeebe1;
+  --ink: #222924;
+  --muted: #58615b;
+  --accent: #2f4d43;
+  --accent-ink: #ffffff;
+  --accent-soft: #e6efe9;
+  --gold: #c58b2a;
+  --line: #dddad0;
+  --line-strong: #c7c3b5;
+  --danger: #8c2d25;
+  --danger-bg: #fbeeea;
+  --radius: 14px;
+  --top-gap: 40px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
 }
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+body {
+  margin: 0;
+  padding: calc(env(safe-area-inset-top, 0px) + 10px) calc(env(safe-area-inset-right, 0px) + 14px) calc(env(safe-area-inset-bottom, 0px) + 18px) calc(env(safe-area-inset-left, 0px) + 14px);
+  background: var(--bg);
+  color: var(--ink);
+}
+
+@media (display-mode: standalone) {
+  body {
+    padding-top: calc(env(safe-area-inset-top, 0px) + var(--top-gap));
+  }
+}
+
 @media (max-width: 600px) {
-  :root { --top-gap: 12px }
+  :root {
+    --top-gap: 10px;
+  }
 }
-@media (max-height: 500px) {
-  :root { --top-gap: 28px }
+
+.app-shell {
+  max-width: 1160px;
+  margin: 0 auto;
 }
-body { margin:0; padding:calc(env(safe-area-inset-top,0px) + var(--top-gap)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left)); min-height:100vh; min-height:100dvh; display:grid; justify-items:center }
-main { width:min(100%,44rem); min-width:0; display:grid; grid-template-rows:auto 1fr auto auto; gap:clamp(10px,2vh,24px) }
-header,form,section { display:flex; gap:10px; align-items:center; justify-content:space-between }
-strong { overflow-wrap:anywhere }
-header small { margin-inline-end:auto; user-select:text; -webkit-user-select:text; pointer-events:auto; white-space:nowrap }
-button,select,#offline { min-width:44px; min-height:46px; font:inherit; border:0; border-radius:12px; background:#e5e5dc; color:inherit; padding:8px; cursor:pointer; touch-action:manipulation }
-select { max-width:35%; font-size:1rem }
-#language { min-width:min(7.4rem,100%); max-width:100%; white-space:nowrap }
-.lang-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:.75rem }
-.lang-row label { font-weight:600; flex:0 0 auto }
-.lang-row #language { flex:1 1 auto; min-width:min(7.4rem,100%); max-width:100% }
-button:active { filter:brightness(.88) }
-:focus-visible { outline:3px solid #246454; outline-offset:2px }
-output { place-self:center; font:500 clamp(2rem,14vmin,7rem)/1.2 system-ui; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; max-width:100% }
-section button { flex:1; font-size:2.5rem; min-height:clamp(64px,17vh,160px) }
-#add { background:#345747; color:white }
-dialog { color:inherit; width:min(92vw,28rem); max-height:86dvh; overflow:auto; border:0; border-radius:18px; background:#fffef9; padding:20px }
-dialog::backdrop { background:#262d294d }
-h2 { margin:0 }
-h3 { margin-bottom:.25rem }
-p { margin-top:.25rem }
-#share { display:block; width:100%; margin-top:.75rem; background:var(--line,#e5e5dc); overflow-wrap:anywhere }
-#offline { display:block; margin-top:1rem; text-align:center }
-footer { border-top:1px solid #d3d3c9; margin-top:1.5rem; padding-top:1rem; font-size:.92rem }
-.footer-links { display:flex; flex-direction:column; align-items:flex-start; gap:.25rem }
-.footer-links a { min-height:44px; display:inline-flex; align-items:center }
-footer a,summary { color:#345747; cursor:pointer }
-pre { white-space:pre-wrap; overflow-wrap:anywhere }
 
-#update[hidden] { display: none }
-#update { max-width:100%; padding:8px 12px; border-radius:10px; background:#e5e5dc; overflow-wrap:anywhere }
-#update:disabled { opacity:.6 }
-#updateStatus:not(:empty) { display:block; margin-block:6px; font-size:.94rem }
-#offline { overflow-wrap:anywhere }
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 46px;
+  max-height: 54px;
+  margin-bottom: 10px;
+}
 
-/* Keep the release chooser inside Help. Allow long labels and large text. */
-#versions { margin-block:1rem; border-block:1px solid var(--line,#d3d3c9); overflow-wrap:anywhere }
-#versions summary { display:list-item; margin:0; padding-block:12px; min-height:46px; font-weight:600; cursor:pointer }
-#versions[open] { padding-bottom:10px }
-#versions p { margin:6px 0 12px; font-size:.94rem; line-height:1.5 }
-.current-version { font-weight:600 }
-#pastVersions { list-style:none; padding:0; margin:0 }
-#pastVersions li { display:flex; align-items:center; gap:6px; padding:8px 0; border-top:1px solid var(--line,#d3d3c9); flex-wrap:wrap }
-#pastVersions div { flex:1 0 6rem; font-weight:600; font-variant-numeric:tabular-nums }
-#pastVersions time { display:block; font-weight:400; font-size:.85rem; color:var(--soft,inherit) }
-#pastVersions a,#allVersions { display:flex; align-items:center; justify-content:center; font:inherit; color:inherit; background:var(--line,#e5e5dc); text-decoration:none; padding:8px 12px; border-radius:12px; min-width:48px; min-height:44px; text-align:center; touch-action:manipulation }
-#pastVersions span { display:flex; flex-wrap:wrap; gap:6px; flex:2 0 max-content; max-width:100% }
-#pastVersions a { flex:1 0 auto; min-width:4rem; max-width:100%; overflow-wrap:break-word }
-#allVersions { width:100%; margin-top:4px; cursor:pointer }
-#versions [hidden] { display:none }
-#versions :focus-visible { outline:2px solid currentColor; outline-offset:-2px }
-#pastVersions a:active { opacity:.72 }
-#toast { display:none; position:fixed; inset:max(14px,env(safe-area-inset-top,0px)) auto auto 50%; transform:translateX(-50%); margin:0; padding:10px 16px; border:0; border-radius:999px; background:var(--ink); color:var(--surface); font-size:.94rem; max-width:min(92vw,24rem); text-align:center; box-shadow:0 6px 20px #0003; pointer-events:none; opacity:0; transition:opacity .18s ease }
-#toast:popover-open, #toast.show { display:block; opacity:1 }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important }
+.brand-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.brand-wrap strong {
+  font-size: 1.12rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.byline {
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+  user-select: text;
+}
+
+@media (max-width: 440px) {
+  .brand-wrap {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 1px;
+  }
+  .byline {
+    font-size: 0.72rem;
+    line-height: 1.15;
+  }
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+button,
+input,
+select,
+textarea,
+#offline {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+#offline {
+  min-height: 44px;
+  min-width: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 0 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-decoration: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+
+button:hover:not(:disabled),
+#offline:hover {
+  background: var(--surface-alt);
+}
+
+button:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+a:focus-visible {
+  outline: 2.5px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.icon-text-btn {
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 0 11px;
+}
+
+.help-btn {
+  width: 44px;
+  padding: 0;
+  font-weight: 700;
+  font-size: 1.02rem;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 12px;
+  align-items: start;
+}
+
+@media (min-width: 880px) {
+  .workspace {
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: 16px;
+  }
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 13px;
+  min-width: 0;
+}
+
+.result-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.segmented-group {
+  display: grid;
+  gap: 4px;
+  background: var(--surface-alt);
+  padding: 4px;
+  border-radius: 11px;
+}
+
+.four-seg {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 480px) {
+  .four-seg {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.seg-btn {
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  font-size: 0.83rem;
+  font-weight: 600;
+  padding: 4px 6px;
+  line-height: 1.2;
+  text-align: center;
+}
+
+.seg-btn[aria-checked="true"],
+.seg-btn[aria-checked="true"]:hover:not(:disabled) {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+
+@media (max-width: 520px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.stat-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.stat-label {
+  font-size: 0.73rem;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stat-val {
+  font-size: 0.91rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.accent-val {
+  color: var(--accent);
+}
+
+.chart-box {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 8px 10px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chart-legend {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 14px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.swatch-bar {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+.swatch-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.dist-svg {
+  width: 100%;
+  height: auto;
+  max-height: 248px;
+  display: block;
+  direction: ltr;
+  font-variant-numeric: tabular-nums;
+}
+
+.manual-copy-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.manual-copy-box label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.manual-copy-box textarea {
+  width: 100%;
+  border: 1px solid var(--line-strong);
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 0.82rem;
+  background: var(--bg);
+}
+
+.validation-msg {
+  margin: 0;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  border: 1px solid #e5bfb8;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.primary-actions {
+  display: flex;
+}
+
+.primary-btn {
+  width: 100%;
+  min-height: 48px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-size: 0.98rem;
+  font-weight: 700;
+  border-radius: 11px;
+}
+
+.primary-btn:hover:not(:disabled) {
+  background: #253e36;
+  border-color: #253e36;
+}
+
+.key-hint {
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.18);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+}
+
+@media (hover: none), (pointer: coarse) {
+  .key-hint {
+    display: none;
+  }
+}
+
+.batch-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.secondary-btn {
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--surface-alt);
+  border-color: var(--line);
+  padding: 0 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.danger-text {
+  color: var(--danger);
+}
+
+.control-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.block-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+}
+
+.border-top {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label,
+.group-heading {
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+input[type="text"],
+select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  background: var(--surface);
+  padding: 8px 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+input[aria-invalid="true"] {
+  border-color: var(--danger);
+  background: #fff8f6;
+}
+
+.stepper-row {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  gap: 6px;
+}
+
+.stepper-row input {
+  text-align: center;
+  font-weight: 700;
+}
+
+.step-btn {
+  padding: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.formula-note {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--muted);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 9px;
+}
+
+.table-wrap {
+  max-height: 315px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+
+.bins-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.81rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.bins-table th,
+.bins-table td {
+  padding: 5px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: end;
+  white-space: nowrap;
+}
+
+.bins-table th:first-child,
+.bins-table td:first-child {
+  text-align: start;
+  font-weight: 700;
+}
+
+.bins-table thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 0.74rem;
+  z-index: 1;
+}
+
+.bins-table tbody tr {
+  background: var(--surface);
+}
+
+.bins-table tbody tr:nth-child(even) {
+  background: #faf8f1;
+}
+
+.bins-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.utility-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+dialog {
+  width: min(500px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: rgba(25, 30, 27, 0.42);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.lang-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.guide-intro {
+  font-size: 0.9rem;
+  color: var(--muted);
+  margin: 0 0 12px;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#offline {
+  width: 100%;
+  justify-content: space-between;
+  font-weight: 600;
+  margin: 6px 0;
+}
+
+#versions {
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 6px 0;
+  margin: 10px 0;
+}
+
+#versions summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+dialog h3 {
+  font-size: 0.92rem;
+  margin: 10px 0 4px;
+}
+
+dialog p {
+  font-size: 0.85rem;
+  margin: 4px 0 8px;
+  color: var(--muted);
+}
+
+dialog details {
+  max-width: 100%;
+  min-width: 0;
+}
+
+dialog pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  overflow-x: auto;
+  font-size: 0.78rem;
+}
+
+footer {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.83rem;
+}
+
+.footer-links a,
+.footer-links summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+}
+
+#toast {
+  position: fixed;
+  inset: auto 0 calc(env(safe-area-inset-bottom, 0px) + 18px) 0;
+  margin: 0 auto;
+  width: fit-content;
+  max-width: min(420px, calc(100vw - 28px));
+  padding: 9px 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: #1f2823;
+  color: #ffffff;
+  font-size: 0.86rem;
+  font-weight: 600;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  display: none;
+  pointer-events: none;
+  z-index: 999;
+}
+
+#toast.show {
+  display: block;
+}
+
+.noscript-banner {
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+@media (min-width: 700px) and (max-height: 500px) {
+  body {
+    padding-top: calc(env(safe-area-inset-top, 0px) + 5px);
+    padding-bottom: 10px;
+  }
+  .topbar {
+    min-height: 44px;
+    margin-bottom: 4px;
+  }
+  .workspace {
+    grid-template-columns: minmax(0, 1.22fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .panel {
+    padding: 6px 9px;
+  }
+  .result-panel {
+    gap: 4px;
+  }
+  .segmented-group {
+    padding: 2px;
+  }
+  .stats-grid {
+    gap: 4px;
+  }
+  .stat-card {
+    padding: 3px 6px;
+    gap: 0;
+  }
+  .stat-label {
+    font-size: 0.68rem;
+  }
+  .stat-val {
+    font-size: 0.82rem;
+  }
+  .chart-box {
+    padding: 3px 7px 2px;
+    gap: 1px;
+  }
+  .chart-legend {
+    font-size: 0.7rem;
+  }
+  .dist-svg {
+    max-height: 102px;
+  }
+  .primary-btn {
+    min-height: 44px;
+  }
 }
 </style>
 </head>
 <body>
-  <main>
-    <header>
-      <strong dir="ltr">probability-lab</strong>
-      <small id="version" dir="ltr"></small>
-      <button id="help" aria-label="Help" aria-haspopup="dialog">?</button>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-wrap">
+        <strong id="appTitle" data-text="appName">Probability Lab</strong>
+        <span class="byline" dir="ltr"><small id="version"></small> · by TaiOne</span>
+      </div>
+      <div class="top-actions">
+        <button id="share" type="button" class="icon-text-btn" data-role="share" aria-label="Share">
+          <svg viewBox="0 0 20 20" width="17" height="17" aria-hidden="true" focusable="false">
+            <path d="M13 4.5a2.2 2.2 0 1 0 0 .01M5.5 10a2.2 2.2 0 1 0 0 .01M13 15.5a2.2 2.2 0 1 0 0 .01M7.4 8.9l3.8-2.2M7.4 11.1l3.8 2.2" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"/>
+          </svg>
+          <span data-text="share">Share</span>
+        </button>
+        <button id="help" type="button" class="help-btn" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
     </header>
-    <output id="value" dir="ltr">0</output>
-    <section dir="ltr">
-      <button id="subtract" aria-label="−1">−</button>
-      <button id="add" aria-label="+1">+</button>
-    </section>
-    <button id="reset" data-text="clear">Clear</button>
+
+    <noscript>
+      <p class="noscript-banner">JavaScript is required to run interactive Web Crypto probability simulations locally in your browser.</p>
+    </noscript>
+
+    <div class="workspace">
+      <section class="panel result-panel" aria-labelledby="appTitle">
+        <div id="expModeGroup" class="segmented-group four-seg" role="radiogroup" aria-label="Experiment">
+          <button id="expCoinsBtn" type="button" class="seg-btn" role="radio" aria-checked="true" data-kind="coins" data-text="expCoins">Coin Binomial</button>
+          <button id="expDiceBtn" type="button" class="seg-btn" role="radio" aria-checked="false" data-kind="dice" data-text="expDice">Dice Sum</button>
+          <button id="expGaltonBtn" type="button" class="seg-btn" role="radio" aria-checked="false" data-kind="galton" data-text="expGalton">Galton Board</button>
+          <button id="expNormalBtn" type="button" class="seg-btn" role="radio" aria-checked="false" data-kind="normal" data-text="expNormal">Normal N(0,1)</button>
+        </div>
+
+        <div class="stats-grid" aria-live="polite">
+          <div class="stat-card">
+            <span class="stat-label" data-text="statTrialsLabel">Trials (n)</span>
+            <strong id="statTrialsVal" class="stat-val" dir="ltr">0</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" data-text="statMeanLabel">Mean / Theory μ</span>
+            <strong id="statMeanVal" class="stat-val" dir="ltr">—</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" data-text="statSdLabel">SD / Theory σ</span>
+            <strong id="statSdVal" class="stat-val" dir="ltr">—</strong>
+          </div>
+          <div class="stat-card">
+            <span class="stat-label" data-text="statDiffLabel">Max |ΔP|</span>
+            <strong id="statMaxDiffVal" class="stat-val accent-val" dir="ltr">—</strong>
+          </div>
+        </div>
+
+        <div id="chartBox" class="chart-box">
+          <div class="chart-legend">
+            <span class="legend-item"><i class="swatch-bar"></i><span data-text="legendEmpirical">Empirical</span></span>
+            <span class="legend-item"><i class="swatch-dot"></i><span data-text="legendTheory">Theoretical</span></span>
+          </div>
+          <svg id="distSvg" class="dist-svg" viewBox="0 0 620 250" dir="ltr" role="img" aria-label="Empirical vs theoretical distribution chart"></svg>
+        </div>
+
+        <div id="manualCopyBox" class="manual-copy-box" hidden>
+          <label for="manualCopyArea" data-text="manualCopyHint">Select and copy manually:</label>
+          <textarea id="manualCopyArea" rows="3" readonly></textarea>
+        </div>
+
+        <p id="validationMsg" class="validation-msg" role="alert" hidden></p>
+
+        <div class="primary-actions">
+          <button id="run1000Btn" type="button" class="primary-btn">
+            <span data-text="run1000Label">+1,000 trials</span>
+            <kbd class="key-hint" dir="ltr">Space</kbd>
+          </button>
+        </div>
+
+        <div class="batch-actions">
+          <button id="run1Btn" type="button" class="secondary-btn" dir="ltr">+1</button>
+          <button id="run100Btn" type="button" class="secondary-btn" dir="ltr">+100</button>
+          <button id="run10000Btn" type="button" class="secondary-btn" dir="ltr">+10,000</button>
+          <button id="resetTrialsBtn" type="button" class="secondary-btn danger-text" data-text="resetBtn">Reset</button>
+        </div>
+      </section>
+
+      <section class="panel control-panel" id="settingsPanel" aria-label="Experiment parameters">
+        <div class="block-group">
+          <div class="field">
+            <label id="paramLabel" for="paramInput" data-text="paramCoinsLabel">Coins per trial N (1–20)</label>
+            <div class="stepper-row">
+              <button id="paramDec" type="button" class="step-btn" aria-label="−" dir="ltr">−</button>
+              <input id="paramInput" type="text" inputmode="numeric" value="10" dir="ltr" autocomplete="off">
+              <button id="paramInc" type="button" class="step-btn" aria-label="+" dir="ltr">+</button>
+            </div>
+          </div>
+          <p id="formulaNote" class="formula-note" dir="ltr">—</p>
+        </div>
+
+        <div id="binsTableBlock" class="block-group border-top">
+          <div class="table-head-row">
+            <span class="group-heading" data-text="tableTitle">Empirical vs theoretical distribution</span>
+          </div>
+          <div id="binsTableWrap" class="table-wrap">
+            <table class="bins-table">
+              <thead>
+                <tr>
+                  <th data-text="colBin">Bin</th>
+                  <th data-text="colCount">Count</th>
+                  <th data-text="colEmpirical">Empirical</th>
+                  <th data-text="colTheory">Theory</th>
+                  <th dir="ltr">Δ</th>
+                </tr>
+              </thead>
+              <tbody id="binsTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="utility-actions">
+          <button id="copyStatsBtn" type="button" class="secondary-btn">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+              <rect x="7" y="7" width="9.5" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              <path d="M4.5 13H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v.5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.6"/>
+            </svg>
+            <span data-text="copyStats">Copy table</span>
+          </button>
+          <button id="exportCsvBtn" type="button" class="secondary-btn">
+            <svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true" focusable="false">
+              <path d="M10 3.5v8.5m0 0l-3.2-3.2M10 12l3.2-3.2M4 15.5h12" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span data-text="exportCsv">CSV</span>
+          </button>
+        </div>
+      </section>
+    </div>
   </main>
-  <dialog aria-labelledby="guide">
-    <form method="dialog">
+
+  <dialog id="helpDialog" aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
       <h2 id="guide" data-text="help">Help</h2>
       <button id="close" aria-label="Close">×</button>
     </form>
@@ -108,7 +918,7 @@ pre { white-space:pre-wrap; overflow-wrap:anywhere }
       <label for="language" data-text="language">Language</label>
       <select id="language" aria-label="Language"></select>
     </div>
-    <button id="share" type="button" data-text="share">Share</button>
+    <p class="guide-intro" data-text="guideIntro">Simulates classic discrete and continuous probability distributions locally via Web Crypto CSPRNG, comparing live Welford empirical statistics against exact theoretical curves to demonstrate the Law of Large Numbers and Central Limit Theorem.</p>
     <p data-text="fixedVersion"></p>
     <footer>
       <p data-text="author"></p>
@@ -181,7 +991,43 @@ const messages = {
     "checking": "Checking…",
     "latest": "Already up to date.",
     "updated": "Update saved. It will apply next time you open the app.",
-    "updateFailed": "Update failed. Try again when online."
+    "updateFailed": "Update failed. Try again when online.",
+    "appName": "Probability Lab",
+    "shortName": "Prob Lab",
+    "guideIntro": "Simulates classic discrete and continuous probability distributions locally via Web Crypto CSPRNG, comparing live Welford empirical statistics against exact theoretical curves to demonstrate the Law of Large Numbers and Central Limit Theorem.",
+    "expGroupAria": "Probability experiment",
+    "expCoins": "Coin Binomial",
+    "expDice": "Dice Sum",
+    "expGalton": "Galton Board",
+    "expNormal": "Normal N(0,1)",
+    "statTrialsLabel": "Trials (n)",
+    "statMeanLabel": "Mean / Theory μ",
+    "statSdLabel": "SD / Theory σ",
+    "statDiffLabel": "Max |ΔP|",
+    "legendEmpirical": "Empirical",
+    "legendTheory": "Theoretical",
+    "manualCopyHint": "Select and copy manually:",
+    "run1000Label": "+1,000 trials",
+    "resetBtn": "Reset",
+    "settingsAria": "Experiment parameters",
+    "paramCoinsLabel": "Coins per trial N (1–20)",
+    "paramDiceLabel": "Six-sided dice K (1–8)",
+    "paramGaltonLabel": "Pegboard rows R (4–16)",
+    "paramNormalLabel": "Histogram bins B (9–35)",
+    "decParamAria": "Decrease parameter",
+    "incParamAria": "Increase parameter",
+    "tableTitle": "Empirical vs theoretical distribution",
+    "colBin": "Bin",
+    "colCount": "Count",
+    "colEmpirical": "Empirical",
+    "colTheory": "Theory",
+    "copyStats": "Copy table",
+    "exportCsv": "CSV",
+    "copiedToast": "Distribution summary copied.",
+    "copyFailedToast": "Copy manually from the box below.",
+    "exportedCsvToast": "CSV downloaded.",
+    "errParamRange": "Enter a whole number between {min} and {max}.",
+    "errNoCrypto": "Web Crypto API is unavailable in this browser."
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -217,7 +1063,43 @@ const messages = {
     "checking": "檢查中…",
     "latest": "已是最新版。",
     "updated": "新版已下載，下次開啟時生效。",
-    "updateFailed": "更新失敗，請確認連線後再試。"
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "appName": "機率實驗室",
+    "shortName": "機率實驗",
+    "guideIntro": "於瀏覽器本機以 Web Crypto 真實隨機源模擬經典離散與連續機率分布，即時對照 Welford 實測統計量與精確理論曲線，直覺呈現大數法則與中央極限定理收斂過程。",
+    "expGroupAria": "機率分布實驗",
+    "expCoins": "硬幣二項分布",
+    "expDice": "多骰點數和",
+    "expGalton": "高爾頓釘板",
+    "expNormal": "常態 N(0,1)",
+    "statTrialsLabel": "累積試驗 (n)",
+    "statMeanLabel": "實測 / 理論 μ",
+    "statSdLabel": "實測 / 理論 σ",
+    "statDiffLabel": "最大誤差 |ΔP|",
+    "legendEmpirical": "實測頻率",
+    "legendTheory": "理論機率",
+    "manualCopyHint": "請手動全選複製以下內容：",
+    "run1000Label": "+1,000 次試驗",
+    "resetBtn": "歸零重置",
+    "settingsAria": "實驗參數與分箱表",
+    "paramCoinsLabel": "每次擲硬幣枚數 N (1–20)",
+    "paramDiceLabel": "六面骰顆數 K (1–8)",
+    "paramGaltonLabel": "高爾頓釘板層數 R (4–16)",
+    "paramNormalLabel": "直方圖分箱數 B (9–35)",
+    "decParamAria": "減少參數",
+    "incParamAria": "增加參數",
+    "tableTitle": "各區間實測與理論機率對照表",
+    "colBin": "區間/值",
+    "colCount": "次數",
+    "colEmpirical": "實測",
+    "colTheory": "理論",
+    "copyStats": "複製統計表",
+    "exportCsv": "下載 CSV",
+    "copiedToast": "已複製分布統計對照表。",
+    "copyFailedToast": "請從下方文字框手動複製。",
+    "exportedCsvToast": "已下載 CSV 檔案。",
+    "errParamRange": "請輸入 {min} 至 {max} 之間的整數。",
+    "errNoCrypto": "此瀏覽器不支援 Web Crypto API。"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -253,7 +1135,43 @@ const messages = {
     "checking": "检查中…",
     "latest": "已是最新版。",
     "updated": "新版已下载，下次打开时生效。",
-    "updateFailed": "更新失败，请检查网络后重试。"
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "appName": "概率实验室",
+    "shortName": "概率实验",
+    "guideIntro": "在浏览器本地以 Web Crypto 真实随机源模拟经典离散与连续概率分布，实时对照 Welford 实测统计量与精确理论曲线，直观展现大数定律与中心极限定理收敛过程。",
+    "expGroupAria": "概率分布实验",
+    "expCoins": "硬币二项分布",
+    "expDice": "多骰点数和",
+    "expGalton": "高尔顿钉板",
+    "expNormal": "正态 N(0,1)",
+    "statTrialsLabel": "累计试验 (n)",
+    "statMeanLabel": "实测 / 理论 μ",
+    "statSdLabel": "实测 / 理论 σ",
+    "statDiffLabel": "最大误差 |ΔP|",
+    "legendEmpirical": "实测频率",
+    "legendTheory": "理论概率",
+    "manualCopyHint": "请手动全选复制以下内容：",
+    "run1000Label": "+1,000 次试验",
+    "resetBtn": "清零重置",
+    "settingsAria": "实验参数与分箱表",
+    "paramCoinsLabel": "每次抛硬币枚数 N (1–20)",
+    "paramDiceLabel": "六面骰颗数 K (1–8)",
+    "paramGaltonLabel": "高尔顿钉板层数 R (4–16)",
+    "paramNormalLabel": "直方图分箱数 B (9–35)",
+    "decParamAria": "减少参数",
+    "incParamAria": "增加参数",
+    "tableTitle": "各区间实测与理论概率对照表",
+    "colBin": "区间/值",
+    "colCount": "次数",
+    "colEmpirical": "实测",
+    "colTheory": "理论",
+    "copyStats": "复制统计表",
+    "exportCsv": "下载 CSV",
+    "copiedToast": "已复制分布统计对照表。",
+    "copyFailedToast": "请从下方文本框手动复制。",
+    "exportedCsvToast": "已下载 CSV 文件。",
+    "errParamRange": "请输入 {min} 到 {max} 之间的整数。",
+    "errNoCrypto": "当前浏览器不支持 Web Crypto API。"
   },
   "ja": {
     "name": "日本語",
@@ -289,7 +1207,43 @@ const messages = {
     "checking": "確認中…",
     "latest": "最新のバージョンです。",
     "updated": "次回起動時に新しいバージョンが適用されます。",
-    "updateFailed": "更新できませんでした。接続を確認して再試行してください。"
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "appName": "確率ラボ",
+    "shortName": "確率ラボ",
+    "guideIntro": "Web Crypto 乱数を用いて代表的な離散・連続確率分布をブラウザ内でシミュレーションし、実測値と理論曲線の収束（大数の法則・中心極限定理）を視覚化します。",
+    "expGroupAria": "確率実験の選択",
+    "expCoins": "コイン二項分布",
+    "expDice": "サイコロ合計",
+    "expGalton": "ゴルトンボード",
+    "expNormal": "標準正規 N(0,1)",
+    "statTrialsLabel": "試行回数 (n)",
+    "statMeanLabel": "実測 / 理論 μ",
+    "statSdLabel": "実測 / 理論 σ",
+    "statDiffLabel": "最大誤差 |ΔP|",
+    "legendEmpirical": "実測頻度",
+    "legendTheory": "理論確率",
+    "manualCopyHint": "以下を選択してコピーしてください：",
+    "run1000Label": "+1,000 回試行",
+    "resetBtn": "リセット",
+    "settingsAria": "実験パラメータ",
+    "paramCoinsLabel": "コイン枚数 N (1–20)",
+    "paramDiceLabel": "6面ダイス個数 K (1–8)",
+    "paramGaltonLabel": "釘の段数 R (4–16)",
+    "paramNormalLabel": "ヒストグラム階級数 B (9–35)",
+    "decParamAria": "パラメータを減らす",
+    "incParamAria": "パラメータを増やす",
+    "tableTitle": "実測値と理論確率の比較表",
+    "colBin": "階級",
+    "colCount": "回数",
+    "colEmpirical": "実測",
+    "colTheory": "理論",
+    "copyStats": "表をコピー",
+    "exportCsv": "CSV 保存",
+    "copiedToast": "統計サマリーをコピーしました。",
+    "copyFailedToast": "下の欄から手動でコピーしてください。",
+    "exportedCsvToast": "CSV をダウンロードしました。",
+    "errParamRange": "{min}〜{max} の整数を入力してください。",
+    "errNoCrypto": "このブラウザでは Web Crypto API を利用できません。"
   },
   "ko": {
     "name": "한국어",
@@ -325,7 +1279,43 @@ const messages = {
     "checking": "확인 중…",
     "latest": "최신 버전입니다.",
     "updated": "새 버전은 다음에 열 때 적용됩니다.",
-    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요."
+    "updateFailed": "업데이트에 실패했습니다. 연결을 확인하고 다시 시도하세요.",
+    "appName": "확률 실험실",
+    "shortName": "확률 실험",
+    "guideIntro": "Web Crypto 난수로 대표적인 이산·연속 확률분포를 브라우저에서 시뮬레이션하고, Welford 실측 통계량과 정확한 이론 곡선을 실시간 비교해 큰 수의 법칙과 중심극한정리를 보여줍니다.",
+    "expGroupAria": "확률 실험 선택",
+    "expCoins": "동전 이항분포",
+    "expDice": "주사위 합",
+    "expGalton": "갈턴 보드",
+    "expNormal": "표준정규 N(0,1)",
+    "statTrialsLabel": "시행 횟수 (n)",
+    "statMeanLabel": "실측 / 이론 μ",
+    "statSdLabel": "실측 / 이론 σ",
+    "statDiffLabel": "최대 오차 |ΔP|",
+    "legendEmpirical": "실측 빈도",
+    "legendTheory": "이론 확률",
+    "manualCopyHint": "아래 내용을 직접 선택해 복사하세요:",
+    "run1000Label": "+1,000회 시행",
+    "resetBtn": "초기화",
+    "settingsAria": "실험 매개변수",
+    "paramCoinsLabel": "동전 개수 N (1–20)",
+    "paramDiceLabel": "6면 주사위 수 K (1–8)",
+    "paramGaltonLabel": "갈턴 보드 단수 R (4–16)",
+    "paramNormalLabel": "히스토그램 구간 수 B (9–35)",
+    "decParamAria": "값 감소",
+    "incParamAria": "값 증가",
+    "tableTitle": "실측 빈도 대 이론 확률 비교표",
+    "colBin": "구간",
+    "colCount": "횟수",
+    "colEmpirical": "실측",
+    "colTheory": "이론",
+    "copyStats": "통계표 복사",
+    "exportCsv": "CSV 저장",
+    "copiedToast": "분포 통계 요약을 복사했습니다.",
+    "copyFailedToast": "아래 상자에서 직접 복사해 주세요.",
+    "exportedCsvToast": "CSV 파일을 다운로드했습니다.",
+    "errParamRange": "{min}~{max} 사이의 정수를 입력하세요.",
+    "errNoCrypto": "이 브라우저에서 Web Crypto API를 사용할 수 없습니다."
   },
   "es": {
     "name": "Español",
@@ -361,7 +1351,43 @@ const messages = {
     "checking": "Buscando…",
     "latest": "Ya tienes la última versión.",
     "updated": "La actualización se aplicará la próxima vez que abras la aplicación.",
-    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo."
+    "updateFailed": "No se pudo actualizar. Comprueba la conexión y vuelve a intentarlo.",
+    "appName": "Laboratorio de Probabilidad",
+    "shortName": "Probabilidad",
+    "guideIntro": "Simula distribuciones clásicas discretas y continuas localmente mediante Web Crypto, comparando estadísticas empíricas en vivo frente a curvas teóricas exactas (Ley de los Grandes Números).",
+    "expGroupAria": "Experimento de probabilidad",
+    "expCoins": "Binomial moneda",
+    "expDice": "Suma de dados",
+    "expGalton": "Tabla de Galton",
+    "expNormal": "Normal N(0,1)",
+    "statTrialsLabel": "Ensayos (n)",
+    "statMeanLabel": "Media / Teoría μ",
+    "statSdLabel": "DE / Teoría σ",
+    "statDiffLabel": "Máx |ΔP|",
+    "legendEmpirical": "Empírico",
+    "legendTheory": "Teórico",
+    "manualCopyHint": "Seleccione y copie manualmente:",
+    "run1000Label": "+1.000 ensayos",
+    "resetBtn": "Reiniciar",
+    "settingsAria": "Parámetros del experimento",
+    "paramCoinsLabel": "Monedas por ensayo N (1–20)",
+    "paramDiceLabel": "Dados de 6 caras K (1–8)",
+    "paramGaltonLabel": "Filas de clavijas R (4–16)",
+    "paramNormalLabel": "Intervalos B (9–35)",
+    "decParamAria": "Reducir parámetro",
+    "incParamAria": "Aumentar parámetro",
+    "tableTitle": "Distribución empírica vs. teórica",
+    "colBin": "Clase",
+    "colCount": "Conteo",
+    "colEmpirical": "Empírico",
+    "colTheory": "Teoría",
+    "copyStats": "Copiar tabla",
+    "exportCsv": "CSV",
+    "copiedToast": "Resumen estadístico copiado.",
+    "copyFailedToast": "Copie manualmente desde el cuadro inferior.",
+    "exportedCsvToast": "CSV descargado.",
+    "errParamRange": "Ingrese un entero entre {min} y {max}.",
+    "errNoCrypto": "Web Crypto API no disponible."
   },
   "pt": {
     "name": "Português",
@@ -397,7 +1423,43 @@ const messages = {
     "checking": "Verificando…",
     "latest": "Você já tem a versão mais recente.",
     "updated": "A nova versão será aplicada na próxima vez que abrir o app.",
-    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente."
+    "updateFailed": "Falha ao atualizar. Confira a conexão e tente novamente.",
+    "appName": "Laboratório de Probabilidade",
+    "shortName": "Probabilidade",
+    "guideIntro": "Simula distribuições clássicas discretas e contínuas localmente via Web Crypto, comparando estatísticas empíricas com curvas teóricas exatas para demonstrar a Lei dos Grandes Números.",
+    "expGroupAria": "Experiência de probabilidade",
+    "expCoins": "Binomial moeda",
+    "expDice": "Soma de dados",
+    "expGalton": "Tábua de Galton",
+    "expNormal": "Normal N(0,1)",
+    "statTrialsLabel": "Ensaios (n)",
+    "statMeanLabel": "Média / Teoria μ",
+    "statSdLabel": "DP / Teoria σ",
+    "statDiffLabel": "Máx |ΔP|",
+    "legendEmpirical": "Empírico",
+    "legendTheory": "Teórico",
+    "manualCopyHint": "Selecione e copie manualmente:",
+    "run1000Label": "+1.000 ensaios",
+    "resetBtn": "Repor",
+    "settingsAria": "Parâmetros da experiência",
+    "paramCoinsLabel": "Moedas por ensaio N (1–20)",
+    "paramDiceLabel": "Dados de 6 faces K (1–8)",
+    "paramGaltonLabel": "Linhas de pinos R (4–16)",
+    "paramNormalLabel": "Classes do histograma B (9–35)",
+    "decParamAria": "Reduzir parâmetro",
+    "incParamAria": "Aumentar parâmetro",
+    "tableTitle": "Distribuição empírica vs. teórica",
+    "colBin": "Classe",
+    "colCount": "Contagem",
+    "colEmpirical": "Empírico",
+    "colTheory": "Teoria",
+    "copyStats": "Copiar tabela",
+    "exportCsv": "CSV",
+    "copiedToast": "Resumo estatístico copiado.",
+    "copyFailedToast": "Copie manualmente da caixa abaixo.",
+    "exportedCsvToast": "CSV transferido.",
+    "errParamRange": "Introduza um inteiro entre {min} e {max}.",
+    "errNoCrypto": "Web Crypto API indisponível."
   },
   "fr": {
     "name": "Français",
@@ -433,7 +1495,43 @@ const messages = {
     "checking": "Vérification…",
     "latest": "La version est à jour.",
     "updated": "La mise à jour s’appliquera à la prochaine ouverture.",
-    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez."
+    "updateFailed": "Échec de la mise à jour. Vérifiez la connexion et réessayez.",
+    "appName": "Labo de Probabilités",
+    "shortName": "Probabilités",
+    "guideIntro": "Simule localement des lois de probabilité discrètes et continues via Web Crypto et compare les statistiques empiriques aux courbes théoriques exactes (Loi des grands nombres).",
+    "expGroupAria": "Expérience de probabilité",
+    "expCoins": "Binomiale pièces",
+    "expDice": "Somme de dés",
+    "expGalton": "Planche de Galton",
+    "expNormal": "Normale N(0,1)",
+    "statTrialsLabel": "Essais (n)",
+    "statMeanLabel": "Moy. / Théorie μ",
+    "statSdLabel": "É.-T. / Théorie σ",
+    "statDiffLabel": "Max |ΔP|",
+    "legendEmpirical": "Empirique",
+    "legendTheory": "Théorique",
+    "manualCopyHint": "Sélectionnez et copiez manuellement :",
+    "run1000Label": "+1 000 essais",
+    "resetBtn": "Réinitialiser",
+    "settingsAria": "Paramètres de l’expérience",
+    "paramCoinsLabel": "Pièces par essai N (1–20)",
+    "paramDiceLabel": "Dés à 6 faces K (1–8)",
+    "paramGaltonLabel": "Rangées de clous R (4–16)",
+    "paramNormalLabel": "Classes d’histogramme B (9–35)",
+    "decParamAria": "Réduire le paramètre",
+    "incParamAria": "Augmenter le paramètre",
+    "tableTitle": "Distribution empirique vs théorique",
+    "colBin": "Classe",
+    "colCount": "Effectif",
+    "colEmpirical": "Empirique",
+    "colTheory": "Théorie",
+    "copyStats": "Copier tableau",
+    "exportCsv": "CSV",
+    "copiedToast": "Résumé statistique copié.",
+    "copyFailedToast": "Copiez manuellement depuis la zone ci-dessous.",
+    "exportedCsvToast": "CSV téléchargé.",
+    "errParamRange": "Entrez un entier entre {min} et {max}.",
+    "errNoCrypto": "Web Crypto API indisponible."
   },
   "de": {
     "name": "Deutsch",
@@ -469,7 +1567,43 @@ const messages = {
     "checking": "Suche läuft…",
     "latest": "Die Version ist aktuell.",
     "updated": "Das Update wird beim nächsten Öffnen wirksam.",
-    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut."
+    "updateFailed": "Update fehlgeschlagen. Prüfe die Verbindung und versuche es erneut.",
+    "appName": "Wahrscheinlichkeitslabor",
+    "shortName": "Wahrsch.-Labor",
+    "guideIntro": "Simuliert klassische diskrete und stetige Wahrscheinlichkeitsverteilungen lokal per Web Crypto und vergleicht empirische Werte live mit exakten Theoriekurven (Gesetz der großen Zahlen).",
+    "expGroupAria": "Zufallsexperiment",
+    "expCoins": "Münz-Binomial",
+    "expDice": "Würfelsumme",
+    "expGalton": "Galtonbrett",
+    "expNormal": "Normal N(0,1)",
+    "statTrialsLabel": "Versuche (n)",
+    "statMeanLabel": "Mittel / Theorie μ",
+    "statSdLabel": "SD / Theorie σ",
+    "statDiffLabel": "Max |ΔP|",
+    "legendEmpirical": "Empirisch",
+    "legendTheory": "Theoretisch",
+    "manualCopyHint": "Manuell markieren und kopieren:",
+    "run1000Label": "+1.000 Versuche",
+    "resetBtn": "Zurücksetzen",
+    "settingsAria": "Experimentparameter",
+    "paramCoinsLabel": "Münzen pro Versuch N (1–20)",
+    "paramDiceLabel": "Sechsseitige Würfel K (1–8)",
+    "paramGaltonLabel": "Stiftreihen R (4–16)",
+    "paramNormalLabel": "Histogrammklassen B (9–35)",
+    "decParamAria": "Parameter verringern",
+    "incParamAria": "Parameter erhöhen",
+    "tableTitle": "Empirische vs. theoretische Verteilung",
+    "colBin": "Klasse",
+    "colCount": "Anzahl",
+    "colEmpirical": "Empirisch",
+    "colTheory": "Theorie",
+    "copyStats": "Tabelle kopieren",
+    "exportCsv": "CSV",
+    "copiedToast": "Verteilungsübersicht kopiert.",
+    "copyFailedToast": "Bitte unten manuell kopieren.",
+    "exportedCsvToast": "CSV heruntergeladen.",
+    "errParamRange": "Ganze Zahl zwischen {min} und {max} eingeben.",
+    "errNoCrypto": "Web Crypto API nicht verfügbar."
   },
   "it": {
     "name": "Italiano",
@@ -505,7 +1639,43 @@ const messages = {
     "checking": "Verifica in corso…",
     "latest": "Hai già la versione più recente.",
     "updated": "L’aggiornamento sarà applicato alla prossima apertura.",
-    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova."
+    "updateFailed": "Aggiornamento non riuscito. Verifica la connessione e riprova.",
+    "appName": "Laboratorio di Probabilità",
+    "shortName": "Probabilità",
+    "guideIntro": "Simula distribuzioni di probabilità discrete e continue localmente tramite Web Crypto, confrontando in tempo reale le statistiche empiriche con le curve teoriche esatte.",
+    "expGroupAria": "Esperimento di probabilità",
+    "expCoins": "Binomiale monete",
+    "expDice": "Somma di dadi",
+    "expGalton": "Tavola di Galton",
+    "expNormal": "Normale N(0,1)",
+    "statTrialsLabel": "Prove (n)",
+    "statMeanLabel": "Media / Teoria μ",
+    "statSdLabel": "DS / Teoria σ",
+    "statDiffLabel": "Max |ΔP|",
+    "legendEmpirical": "Empirico",
+    "legendTheory": "Teorico",
+    "manualCopyHint": "Seleziona e copia manualmente:",
+    "run1000Label": "+1.000 prove",
+    "resetBtn": "Azzera",
+    "settingsAria": "Parametri esperimento",
+    "paramCoinsLabel": "Monete per prova N (1–20)",
+    "paramDiceLabel": "Dadi a 6 facce K (1–8)",
+    "paramGaltonLabel": "File di pioli R (4–16)",
+    "paramNormalLabel": "Classi istogramma B (9–35)",
+    "decParamAria": "Riduci parametro",
+    "incParamAria": "Aumenta parametro",
+    "tableTitle": "Distribuzione empirica vs teorica",
+    "colBin": "Classe",
+    "colCount": "Conteggio",
+    "colEmpirical": "Empirico",
+    "colTheory": "Teoria",
+    "copyStats": "Copia tabella",
+    "exportCsv": "CSV",
+    "copiedToast": "Riepilogo statistico copiato.",
+    "copyFailedToast": "Copia manualmente dal riquadro sottostante.",
+    "exportedCsvToast": "CSV scaricato.",
+    "errParamRange": "Inserisci un intero tra {min} e {max}.",
+    "errNoCrypto": "Web Crypto API non disponibile."
   },
   "ru": {
     "name": "Русский",
@@ -541,7 +1711,43 @@ const messages = {
     "checking": "Проверка…",
     "latest": "У вас последняя версия.",
     "updated": "Новая версия будет доступна при следующем запуске.",
-    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку."
+    "updateFailed": "Не удалось обновить. Проверьте подключение и повторите попытку.",
+    "appName": "Лаборатория вероятностей",
+    "shortName": "Вероятности",
+    "guideIntro": "Локальная симуляция классических дискретных и непрерывных распределений через Web Crypto с живым сравнением эмпирических частот и точных теоретических кривых (закон больших чисел).",
+    "expGroupAria": "Вероятностный эксперимент",
+    "expCoins": "Бином монет",
+    "expDice": "Сумма костей",
+    "expGalton": "Доска Гальтона",
+    "expNormal": "Нормальное N(0,1)",
+    "statTrialsLabel": "Испытания (n)",
+    "statMeanLabel": "Среднее / Теор. μ",
+    "statSdLabel": "СКО / Теор. σ",
+    "statDiffLabel": "Макс |ΔP|",
+    "legendEmpirical": "Эмпирика",
+    "legendTheory": "Теория",
+    "manualCopyHint": "Выделите и скопируйте вручную:",
+    "run1000Label": "+1 000 испытаний",
+    "resetBtn": "Сброс",
+    "settingsAria": "Параметры эксперимента",
+    "paramCoinsLabel": "Монет за испытание N (1–20)",
+    "paramDiceLabel": "Кубиков D6 K (1–8)",
+    "paramGaltonLabel": "Рядов штырьков R (4–16)",
+    "paramNormalLabel": "Корзин гистограммы B (9–35)",
+    "decParamAria": "Уменьшить параметр",
+    "incParamAria": "Увеличить параметр",
+    "tableTitle": "Эмпирическое и теоретическое распределение",
+    "colBin": "Корзина",
+    "colCount": "Счёт",
+    "colEmpirical": "Эмпир.",
+    "colTheory": "Теория",
+    "copyStats": "Копировать",
+    "exportCsv": "CSV",
+    "copiedToast": "Сводка распределения скопирована.",
+    "copyFailedToast": "Скопируйте вручную из поля ниже.",
+    "exportedCsvToast": "CSV загружен.",
+    "errParamRange": "Введите целое число от {min} до {max}.",
+    "errNoCrypto": "Web Crypto API недоступен."
   },
   "tr": {
     "name": "Türkçe",
@@ -577,7 +1783,43 @@ const messages = {
     "checking": "Kontrol ediliyor…",
     "latest": "Sürüm güncel.",
     "updated": "Güncelleme bir sonraki açılışta uygulanacak.",
-    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin."
+    "updateFailed": "Güncelleme başarısız. Bağlantıyı kontrol edip tekrar deneyin.",
+    "appName": "Olasılık Laboratuvarı",
+    "shortName": "Olasılık Lab",
+    "guideIntro": "Klasik ayrık ve sürekli olasılık dağılımlarını Web Crypto ile tarayıcıda yerel olarak simüle eder; Büyük Sayılar Yasasını göstermek için deneysel istatistikleri tam teorik eğrilerle karşılaştırır.",
+    "expGroupAria": "Olasılık deneyi",
+    "expCoins": "Para Binom",
+    "expDice": "Zar Toplamı",
+    "expGalton": "Galton Tahtası",
+    "expNormal": "Normal N(0,1)",
+    "statTrialsLabel": "Deneme (n)",
+    "statMeanLabel": "Ort. / Teori μ",
+    "statSdLabel": "SS / Teori σ",
+    "statDiffLabel": "Maks |ΔP|",
+    "legendEmpirical": "Deneysel",
+    "legendTheory": "Teorik",
+    "manualCopyHint": "Manuel olarak seçip kopyalayın:",
+    "run1000Label": "+1.000 deneme",
+    "resetBtn": "Sıfırla",
+    "settingsAria": "Deney parametreleri",
+    "paramCoinsLabel": "Deneme başına para N (1–20)",
+    "paramDiceLabel": "6 yüzlü zar sayısı K (1–8)",
+    "paramGaltonLabel": "Çivi satırı R (4–16)",
+    "paramNormalLabel": "Histogram aralığı B (9–35)",
+    "decParamAria": "Parametreyi azalt",
+    "incParamAria": "Parametreyi artır",
+    "tableTitle": "Deneysel ve teorik dağılım tablosu",
+    "colBin": "Aralık",
+    "colCount": "Adet",
+    "colEmpirical": "Deneysel",
+    "colTheory": "Teori",
+    "copyStats": "Tabloyu kopyala",
+    "exportCsv": "CSV",
+    "copiedToast": "Dağılım özeti kopyalandı.",
+    "copyFailedToast": "Aşağıdaki kutudan manuel kopyalayın.",
+    "exportedCsvToast": "CSV indirildi.",
+    "errParamRange": "{min} ile {max} arasında bir tam sayı girin.",
+    "errNoCrypto": "Web Crypto API kullanılamıyor."
   },
   "ar": {
     "name": "العربية",
@@ -613,7 +1855,43 @@ const messages = {
     "checking": "جارٍ التحقّق…",
     "latest": "لديك أحدث إصدار.",
     "updated": "سيُطبَّق التحديث عند فتح التطبيق في المرة القادمة.",
-    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا."
+    "updateFailed": "تعذّر التحديث. تحقّق من الاتصال وحاول مجددًا.",
+    "appName": "مختبر الاحتمالات",
+    "shortName": "الاحتمالات",
+    "guideIntro": "محاكاة التوزيعات الاحتمالية المتقطعة والمتصلة محليًا عبر Web Crypto ومقارنة الإحصاءات التجريبية مباشرةً بالمنحنيات النظرية الدقيقة لتوضيح قانون الأعداد الكبيرة.",
+    "expGroupAria": "تجربة الاحتمالات",
+    "expCoins": "ثنائي العملة",
+    "expDice": "مجموع النرد",
+    "expGalton": "لوح غالتون",
+    "expNormal": "طبيعي N(0,1)",
+    "statTrialsLabel": "المحاولات (n)",
+    "statMeanLabel": "المتوسط / النظري μ",
+    "statSdLabel": "الانحراف / النظري σ",
+    "statDiffLabel": "أقصى فرق |ΔP|",
+    "legendEmpirical": "تجريبي",
+    "legendTheory": "نظري",
+    "manualCopyHint": "حدّد النص وانسخه يدويًا:",
+    "run1000Label": "\u200e+1,000 محاولة",
+    "resetBtn": "إعادة ضبط",
+    "settingsAria": "معاملات التجربة",
+    "paramCoinsLabel": "عدد العملات لكل محاولة N (1–20)",
+    "paramDiceLabel": "عدد أحجار النرد K (1–8)",
+    "paramGaltonLabel": "صفوف الأوتاد R (4–16)",
+    "paramNormalLabel": "فئات المدرج التكراري B (9–35)",
+    "decParamAria": "إنقاص المعامل",
+    "incParamAria": "زيادة المعامل",
+    "tableTitle": "مقارنة التوزيع التجريبي والنظري",
+    "colBin": "الفئة",
+    "colCount": "العدد",
+    "colEmpirical": "التجريبي",
+    "colTheory": "النظري",
+    "copyStats": "نسخ الجدول",
+    "exportCsv": "CSV",
+    "copiedToast": "تم نسخ ملخص التوزيع.",
+    "copyFailedToast": "انسخ يدويًا من المربع أدناه.",
+    "exportedCsvToast": "تم تنزيل ملف CSV.",
+    "errParamRange": "أدخل عددًا صحيحًا بين {min} و {max}.",
+    "errNoCrypto": "واجهة Web Crypto غير متوفرة."
   },
   "hi": {
     "name": "हिन्दी",
@@ -649,7 +1927,43 @@ const messages = {
     "checking": "जाँच जारी है…",
     "latest": "आपके पास नवीनतम संस्करण है।",
     "updated": "अगली बार ऐप खोलने पर नया संस्करण लागू होगा।",
-    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।"
+    "updateFailed": "अपडेट नहीं हुआ। कनेक्शन जाँचकर फिर प्रयास करें।",
+    "appName": "प्रायिकता प्रयोगशाला",
+    "shortName": "प्रायिकता लैब",
+    "guideIntro": "Web Crypto द्वारा क्लासिक असतत और सतत प्रायिकता वितरणों का ब्राउज़र में स्थानीय सिमुलेशन करें और बड़ी संख्याओं के नियम को देखने के लिए अनुभवजन्य आँकड़ों की सटीक सैद्धांतिक वक्रों से तुलना करें।",
+    "expGroupAria": "प्रायिकता प्रयोग",
+    "expCoins": "सिक्का द्विपद",
+    "expDice": "पासा योग",
+    "expGalton": "गैल्टन बोर्ड",
+    "expNormal": "सामान्य N(0,1)",
+    "statTrialsLabel": "परीक्षण (n)",
+    "statMeanLabel": "माध्य / सिद्धांत μ",
+    "statSdLabel": "SD / सिद्धांत σ",
+    "statDiffLabel": "अधिकतम |ΔP|",
+    "legendEmpirical": "प्रायोगिक",
+    "legendTheory": "सैद्धांतिक",
+    "manualCopyHint": "नीचे से मैन्युअल रूप से चुनें और कॉपी करें:",
+    "run1000Label": "+1,000 परीक्षण",
+    "resetBtn": "रीसेट",
+    "settingsAria": "प्रयोग पैरामीटर",
+    "paramCoinsLabel": "प्रति परीक्षण सिक्के N (1–20)",
+    "paramDiceLabel": "6-फलक पासे K (1–8)",
+    "paramGaltonLabel": "पिन पंक्तियाँ R (4–16)",
+    "paramNormalLabel": "हिस्टोग्राम बिन B (9–35)",
+    "decParamAria": "पैरामीटर घटाएँ",
+    "incParamAria": "पैरामीटर बढ़ाएँ",
+    "tableTitle": "प्रायोगिक बनाम सैद्धांतिक वितरण",
+    "colBin": "बिन",
+    "colCount": "गिनती",
+    "colEmpirical": "प्रायोगिक",
+    "colTheory": "सैद्धांतिक",
+    "copyStats": "तालिका कॉपी",
+    "exportCsv": "CSV",
+    "copiedToast": "वितरण सारांश कॉपी हो गया।",
+    "copyFailedToast": "नीचे दिए बॉक्स से मैन्युअल कॉपी करें।",
+    "exportedCsvToast": "CSV डाउनलोड हो गई।",
+    "errParamRange": "{min} और {max} के बीच पूर्णांक दर्ज करें।",
+    "errNoCrypto": "Web Crypto API उपलब्ध नहीं है।"
   },
   "bn": {
     "name": "বাংলা",
@@ -685,7 +1999,43 @@ const messages = {
     "checking": "যাচাই চলছে…",
     "latest": "আপনার কাছে সর্বশেষ সংস্করণ আছে।",
     "updated": "পরের বার অ্যাপ খুললে নতুন সংস্করণ চালু হবে।",
-    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।"
+    "updateFailed": "আপডেট হয়নি। সংযোগ দেখে আবার চেষ্টা করুন।",
+    "appName": "সম্ভাব্যতা গবেষণাগার",
+    "shortName": "সম্ভাব্যতা ল্যাব",
+    "guideIntro": "Web Crypto দিয়ে ব্রাউজারে লোকালভাবে বিচ্ছিন্ন ও অবিচ্ছিন্ন সম্ভাব্যতা বিন্যাস সিমুলেট করুন এবং বৃহৎ সংখ্যার সূত্র দেখতে পরীক্ষালব্ধ পরিসংখ্যানের সাথে তাত্ত্বিক বক্ররেখার তুলনা করুন।",
+    "expGroupAria": "সম্ভাব্যতা পরীক্ষা",
+    "expCoins": "মুদ্রা দ্বিপদী",
+    "expDice": "ছক্কার যোগফল",
+    "expGalton": "গ্যাল্টন বোর্ড",
+    "expNormal": "পরিমিত N(0,1)",
+    "statTrialsLabel": "ট্রায়াল (n)",
+    "statMeanLabel": "গড় / তাত্ত্বিক μ",
+    "statSdLabel": "SD / তাত্ত্বিক σ",
+    "statDiffLabel": "সর্বোচ্চ |ΔP|",
+    "legendEmpirical": "পরীক্ষালব্ধ",
+    "legendTheory": "তাত্ত্বিক",
+    "manualCopyHint": "নিজে নির্বাচন করে কপি করুন:",
+    "run1000Label": "+1,000 ট্রায়াল",
+    "resetBtn": "রিসেট",
+    "settingsAria": "পরীক্ষার প্যারামিটার",
+    "paramCoinsLabel": "প্রতি ট্রায়ালে মুদ্রা N (1–20)",
+    "paramDiceLabel": "৬-তল ছক্কা K (1–8)",
+    "paramGaltonLabel": "কীলক সারি R (4–16)",
+    "paramNormalLabel": "হিস্টোগ্রাম বিন B (9–35)",
+    "decParamAria": "মান কমান",
+    "incParamAria": "মান বাড়ান",
+    "tableTitle": "পরীক্ষালব্ধ বনাম তাত্ত্বিক বিন্যাস",
+    "colBin": "বিন",
+    "colCount": "সংখ্যা",
+    "colEmpirical": "পরীক্ষালব্ধ",
+    "colTheory": "তাত্ত্বিক",
+    "copyStats": "টেবিল কপি",
+    "exportCsv": "CSV",
+    "copiedToast": "বিন্যাস সারাংশ কপি হয়েছে।",
+    "copyFailedToast": "নিচের বক্স থেকে ম্যানুয়ালি কপি করুন।",
+    "exportedCsvToast": "CSV ডাউনলোড হয়েছে।",
+    "errParamRange": "{min} থেকে {max} এর মধ্যে পূর্ণসংখ্যা লিখুন।",
+    "errNoCrypto": "Web Crypto API পাওয়া যায়নি।"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -721,7 +2071,43 @@ const messages = {
     "checking": "Memeriksa…",
     "latest": "Versi sudah terbaru.",
     "updated": "Pembaruan akan diterapkan saat aplikasi dibuka kembali.",
-    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi."
+    "updateFailed": "Pembaruan gagal. Periksa koneksi dan coba lagi.",
+    "appName": "Lab Probabilitas",
+    "shortName": "Probabilitas",
+    "guideIntro": "Simulasikan distribusi probabilitas diskrit dan kontinu secara lokal via Web Crypto, membandingkan statistik empiris langsung dengan kurva teoretis eksak (Hukum Bilangan Besar).",
+    "expGroupAria": "Eksperimen probabilitas",
+    "expCoins": "Binomial Koin",
+    "expDice": "Jumlah Dadu",
+    "expGalton": "Papan Galton",
+    "expNormal": "Normal N(0,1)",
+    "statTrialsLabel": "Percobaan (n)",
+    "statMeanLabel": "Rerata / Teori μ",
+    "statSdLabel": "SD / Teori σ",
+    "statDiffLabel": "Maks |ΔP|",
+    "legendEmpirical": "Empiris",
+    "legendTheory": "Teoretis",
+    "manualCopyHint": "Pilih dan salin secara manual:",
+    "run1000Label": "+1.000 percobaan",
+    "resetBtn": "Atur ulang",
+    "settingsAria": "Parameter eksperimen",
+    "paramCoinsLabel": "Koin per percobaan N (1–20)",
+    "paramDiceLabel": "Dadu 6 sisi K (1–8)",
+    "paramGaltonLabel": "Baris pasak R (4–16)",
+    "paramNormalLabel": "Kelas histogram B (9–35)",
+    "decParamAria": "Kurangi parameter",
+    "incParamAria": "Tambah parameter",
+    "tableTitle": "Distribusi empiris vs teoretis",
+    "colBin": "Kelas",
+    "colCount": "Jumlah",
+    "colEmpirical": "Empiris",
+    "colTheory": "Teori",
+    "copyStats": "Salin tabel",
+    "exportCsv": "CSV",
+    "copiedToast": "Ringkasan distribusi disalin.",
+    "copyFailedToast": "Salin secara manual dari kotak di bawah.",
+    "exportedCsvToast": "CSV diunduh.",
+    "errParamRange": "Masukkan bilangan bulat antara {min} dan {max}.",
+    "errNoCrypto": "Web Crypto API tidak tersedia."
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -757,7 +2143,43 @@ const messages = {
     "checking": "Đang kiểm tra…",
     "latest": "Bạn đang dùng phiên bản mới nhất.",
     "updated": "Bản cập nhật sẽ có hiệu lực khi mở ứng dụng lần tới.",
-    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại."
+    "updateFailed": "Không thể cập nhật. Hãy kiểm tra kết nối và thử lại.",
+    "appName": "Phòng Thí Nghiệm Xác Suất",
+    "shortName": "Xác Suất",
+    "guideIntro": "Mô phỏng các phân phối xác suất rời rạc và liên tục ngay trên trình duyệt bằng Web Crypto, đối chiếu thống kê thực nghiệm với đường cong lý thuyết chính xác (Luật số lớn).",
+    "expGroupAria": "Thí nghiệm xác suất",
+    "expCoins": "Nhị thức đồng xu",
+    "expDice": "Tổng xúc xắc",
+    "expGalton": "Bảng Galton",
+    "expNormal": "Chuẩn N(0,1)",
+    "statTrialsLabel": "Số phép thử (n)",
+    "statMeanLabel": "TB / Lý thuyết μ",
+    "statSdLabel": "ĐLC / Lý thuyết σ",
+    "statDiffLabel": "Sai lệch |ΔP|",
+    "legendEmpirical": "Thực nghiệm",
+    "legendTheory": "Lý thuyết",
+    "manualCopyHint": "Chọn và sao chép thủ công:",
+    "run1000Label": "+1.000 phép thử",
+    "resetBtn": "Đặt lại",
+    "settingsAria": "Tham số thí nghiệm",
+    "paramCoinsLabel": "Số đồng xu mỗi lần N (1–20)",
+    "paramDiceLabel": "Số xúc xắc 6 mặt K (1–8)",
+    "paramGaltonLabel": "Số hàng chốt R (4–16)",
+    "paramNormalLabel": "Số khoảng chia B (9–35)",
+    "decParamAria": "Giảm tham số",
+    "incParamAria": "Tăng tham số",
+    "tableTitle": "Bảng đối chiếu thực nghiệm & lý thuyết",
+    "colBin": "Khoảng",
+    "colCount": "Số lần",
+    "colEmpirical": "Thực tế",
+    "colTheory": "Lý thuyết",
+    "copyStats": "Chép bảng",
+    "exportCsv": "CSV",
+    "copiedToast": "Đã sao chép bảng phân phối.",
+    "copyFailedToast": "Hãy sao chép thủ công từ ô bên dưới.",
+    "exportedCsvToast": "Đã tải xuống CSV.",
+    "errParamRange": "Nhập số nguyên từ {min} đến {max}.",
+    "errNoCrypto": "Trình duyệt không hỗ trợ Web Crypto API."
   },
   "th": {
     "name": "ไทย",
@@ -793,10 +2215,45 @@ const messages = {
     "checking": "กำลังตรวจสอบ…",
     "latest": "คุณใช้เวอร์ชันล่าสุดแล้ว",
     "updated": "เวอร์ชันใหม่จะมีผลเมื่อเปิดแอปครั้งถัดไป",
-    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+    "updateFailed": "อัปเดตไม่สำเร็จ โปรดตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "appName": "ห้องแล็บความน่าจะเป็น",
+    "shortName": "ความน่าจะเป็น",
+    "guideIntro": "จำลองการแจกแจงความน่าจะเป็นแบบไม่ต่อเนื่องและแบบต่อเนื่องในเบราว์เซอร์ด้วย Web Crypto เปรียบเทียบค่าสถิติจากการทดลองจริงกับเส้นโค้งทฤษฎีเพื่อแสดงกฎของจำนวนมาก",
+    "expGroupAria": "การทดลองความน่าจะเป็น",
+    "expCoins": "ทวินามโยนเหรียญ",
+    "expDice": "ผลรวมลูกเต๋า",
+    "expGalton": "กระดานกอลตัน",
+    "expNormal": "ปกติ N(0,1)",
+    "statTrialsLabel": "จำนวนทดลอง (n)",
+    "statMeanLabel": "เฉลี่ย / ทฤษฎี μ",
+    "statSdLabel": "SD / ทฤษฎี σ",
+    "statDiffLabel": "คลาดเคลื่อนสูงสุด |ΔP|",
+    "legendEmpirical": "ผลทดลอง",
+    "legendTheory": "ทฤษฎี",
+    "manualCopyHint": "เลือกและคัดลอกด้วยตนเอง:",
+    "run1000Label": "+1,000 ครั้ง",
+    "resetBtn": "รีเซ็ต",
+    "settingsAria": "พารามิเตอร์การทดลอง",
+    "paramCoinsLabel": "จำนวนเหรียญต่อครั้ง N (1–20)",
+    "paramDiceLabel": "จำนวนลูกเต๋า 6 หน้า K (1–8)",
+    "paramGaltonLabel": "จำนวนแถวหมุด R (4–16)",
+    "paramNormalLabel": "จำนวนช่วงฮิสโทแกรม B (9–35)",
+    "decParamAria": "ลดค่า",
+    "incParamAria": "เพิ่มค่า",
+    "tableTitle": "ตารางเปรียบเทียบผลทดลองกับทฤษฎี",
+    "colBin": "ช่วงค่า",
+    "colCount": "ความถี่",
+    "colEmpirical": "ทดลอง",
+    "colTheory": "ทฤษฎี",
+    "copyStats": "คัดลอกตาราง",
+    "exportCsv": "CSV",
+    "copiedToast": "คัดลอกสรุปการแจกแจงแล้ว",
+    "copyFailedToast": "กรุณาคัดลอกจากกล่องด้านล่างด้วยตนเอง",
+    "exportedCsvToast": "ดาวน์โหลด CSV แล้ว",
+    "errParamRange": "กรอกจำนวนเต็มระหว่าง {min} ถึง {max}",
+    "errNoCrypto": "เบราว์เซอร์นี้ไม่รองรับ Web Crypto API"
   }
 };
-
 function matchLanguage(tag) {
   if (!tag) return;
   const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
@@ -818,116 +2275,1155 @@ if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, d
 <script>
 'use strict';
 
-const el = id => document.getElementById(id);
-const storageKey = 'probability-lab.language';
-const language = el('language');
-const dialog = document.querySelector('dialog');
-const toast = el('toast');
-let toastTimer = 0;
-function showToast(message, durationMs = 1800) {
-  if (!toast) return;
-  clearTimeout(toastTimer);
-  toast.textContent = String(message ?? '');
-  if (typeof toast.showPopover === 'function') {
-    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    try { toast.showPopover(); } catch {}
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) {
+    module.exports = factory();
+  } else {
+    root.ProbCore = factory();
   }
-  toast.classList.add('show');
-  toastTimer = setTimeout(() => {
-    toast.classList.remove('show');
-    if (typeof toast.hidePopover === 'function') {
-      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
-    }
-  }, durationMs);
-}
-let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
-try { choice ||= matchLanguage(localStorage.getItem(storageKey)); } catch {}
-el('version').textContent = RELEASE;
-language.add(new Option('', 'auto'));
-for (const [code, text] of Object.entries(messages)) language.add(new Option(text.name,code));
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const MAX_TOTAL_TRIALS = 10000000; // 10M safety cap
+  const NORMAL_RANGE = 3.5;
 
-function translate() {
-  const code = choice || detectLanguage(navigator.languages, navigator.language);
-  const t = messages[code];
-  document.documentElement.lang = code;
-  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
-  language.options[0].textContent = t.auto;
-  language.value = choice || 'auto';
-  for (const id of ['language','help','close']) el(id).setAttribute('aria-label',t[id]);
-  for (const node of document.querySelectorAll('[data-text]')) node.textContent = t[node.dataset.text];
-  const moreApps = el('moreApps');
-  if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
-  const fb = el('feedback');
-  if (fb) {
-    const ver = typeof RELEASE === 'string' ? RELEASE : '';
-    const params = new URLSearchParams({ app: 'probability-lab', v: ver, lang: code });
-    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  const EXP_BOUNDS = {
+    coins: { min: 1, max: 20, def: 10 },
+    dice: { min: 1, max: 8, def: 3 },
+    galton: { min: 4, max: 16, def: 12 },
+    normal: { min: 9, max: 35, def: 21 }
+  };
+
+  function createCryptoPrng(cryptoObj) {
+    const c = cryptoObj || (typeof globalThis !== 'undefined' ? globalThis.crypto : null);
+    if (!c || typeof c.getRandomValues !== 'function') {
+      const err = new Error('Web Crypto API unavailable');
+      err.code = 'ERR_NO_WEB_CRYPTO';
+      throw err;
+    }
+    const buf = new Uint32Array(1024);
+    let idx = buf.length;
+    return function nextUint32() {
+      if (idx >= buf.length) {
+        c.getRandomValues(buf);
+        idx = 0;
+      }
+      return buf[idx++] >>> 0;
+    };
   }
-}
-language.onchange = () => {
-  choice = matchLanguage(language.value);
-  try {
-    if (choice) localStorage.setItem(storageKey, choice);
-    else localStorage.removeItem(storageKey);
-  } catch {}
-  if (location.protocol !== 'file:') {
-    const url = new URL(location.href);
-    url.searchParams.delete('lang');
-    history.replaceState(null,'',url);
+
+  function randomIntBelow(maxExclusive, nextU32) {
+    const m = Math.floor(maxExclusive);
+    if (!(m > 1)) return 0;
+    const limit = Math.floor(0x100000000 / m) * m;
+    let r = nextU32() >>> 0;
+    while (r >= limit) {
+      r = nextU32() >>> 0;
+    }
+    return r % m;
   }
-  translate();
-};
-window.addEventListener('languagechange',()=>{ if (!choice) translate(); });
-el('help').onclick = () => dialog.showModal();
-const shareBtn = el('share');
-if (shareBtn) {
-  // For result/interactive apps, move #share to the main page and include a readable summary (R053/R102).
-  shareBtn.onclick = async () => {
-    const code = choice || detectLanguage(navigator.languages, navigator.language);
-    const t = messages[code];
+
+  // 53-bit uniform double in (0, 1] strictly > 0 for Box-Muller log safety
+  function nextUniformOpen0Closed1(nextU32) {
+    while (true) {
+      const hi = nextU32() >>> 5; // 27 bits
+      const lo = nextU32() >>> 6; // 26 bits
+      const num = hi * 67108864 + lo; // [0, 2^53 - 1]
+      const u = (num + 1) / 9007199254740992; // (0, 1]
+      if (u > 0 && u <= 1) return u;
+    }
+  }
+
+  function normalizeDigits(raw) {
+    return String(raw ?? '')
+      .replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0))
+      .replace(/[\u0660-\u0669]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x0660 + 48))
+      .replace(/[\u06F0-\u06F9]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x06F0 + 48))
+      .replace(/[\u0966-\u096F]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x0966 + 48))
+      .replace(/[\u09E6-\u09EF]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0x09E6 + 48))
+      .trim();
+  }
+
+  function validateExperimentSpec(kindRaw, paramRaw) {
+    const kind = Object.prototype.hasOwnProperty.call(EXP_BOUNDS, kindRaw) ? kindRaw : 'coins';
+    const bounds = EXP_BOUNDS[kind];
+    const s = normalizeDigits(paramRaw);
+    if (!/^\d+$/.test(s)) {
+      return { ok: false, code: 'ERR_PARAM_RANGE', min: bounds.min, max: bounds.max };
+    }
+    const param = Number(s);
+    if (param < bounds.min || param > bounds.max) {
+      return { ok: false, code: 'ERR_PARAM_RANGE', min: bounds.min, max: bounds.max };
+    }
+    return { ok: true, spec: { kind, param } };
+  }
+
+  function binomialPmf(n) {
+    const row = new Float64Array(n + 1);
+    row[0] = 1;
+    for (let i = 1; i <= n; i++) {
+      for (let j = i; j >= 1; j--) {
+        row[j] = row[j] + row[j - 1];
+      }
+    }
+    const scale = Math.pow(0.5, n);
+    const out = [];
+    for (let k = 0; k <= n; k++) {
+      out.push({
+        label: String(k),
+        value: k,
+        prob: row[k] * scale
+      });
+    }
+    return {
+      bins: out,
+      theoMean: n * 0.5,
+      theoSd: Math.sqrt(n * 0.25)
+    };
+  }
+
+  function diceSumPmf(kDice) {
+    let dist = new Float64Array([1]);
+    for (let d = 0; d < kDice; d++) {
+      const next = new Float64Array(dist.length + 5);
+      for (let i = 0; i < dist.length; i++) {
+        const p = dist[i] / 6;
+        for (let face = 0; face < 6; face++) {
+          next[i + face] += p;
+        }
+      }
+      dist = next;
+    }
+    const out = [];
+    for (let i = 0; i < dist.length; i++) {
+      const sumVal = kDice + i;
+      out.push({
+        label: String(sumVal),
+        value: sumVal,
+        prob: dist[i]
+      });
+    }
+    return {
+      bins: out,
+      theoMean: 3.5 * kDice,
+      theoSd: Math.sqrt((35 / 12) * kDice)
+    };
+  }
+
+  // Abramowitz & Stegun 7.1.26 high-precision normal CDF (max error < 1.5e-7)
+  function stdNormalCdf(x) {
+    const sign = x < 0 ? -1 : 1;
+    const z = Math.abs(x) / Math.SQRT2;
+    const t = 1 / (1 + 0.3275911 * z);
+    const y = 1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-z * z);
+    return 0.5 * (1 + sign * y);
+  }
+
+  function normalBinsModel(binCount) {
+    const width = (2 * NORMAL_RANGE) / binCount;
+    const out = [];
+    for (let i = 0; i < binCount; i++) {
+      const lo = -NORMAL_RANGE + i * width;
+      const hi = -NORMAL_RANGE + (i + 1) * width;
+      const rawCenter = (lo + hi) / 2;
+      const center = Math.abs(rawCenter) < 1e-9 ? 0 : rawCenter;
+      const cdfLo = i === 0 ? 0 : stdNormalCdf(lo);
+      const cdfHi = i === binCount - 1 ? 1 : stdNormalCdf(hi);
+      const label = i === 0
+        ? `≤${hi.toFixed(1)}`
+        : i === binCount - 1
+          ? `>${lo.toFixed(1)}`
+          : center.toFixed(2);
+      out.push({
+        label,
+        lo,
+        hi,
+        value: center,
+        prob: Math.max(0, cdfHi - cdfLo)
+      });
+    }
+    return {
+      bins: out,
+      binWidth: width,
+      theoMean: 0,
+      theoSd: 1
+    };
+  }
+
+  function createExperimentState(spec) {
+    let model;
+    if (spec.kind === 'coins' || spec.kind === 'galton') {
+      model = binomialPmf(spec.param);
+    } else if (spec.kind === 'dice') {
+      model = diceSumPmf(spec.param);
+    } else {
+      model = normalBinsModel(spec.param);
+    }
+
+    return {
+      kind: spec.kind,
+      param: spec.param,
+      bins: model.bins.map(b => ({ ...b, count: 0 })),
+      binWidth: model.binWidth || 1,
+      theoMean: model.theoMean,
+      theoSd: model.theoSd,
+      trials: 0,
+      empMean: 0,
+      m2: 0,
+      lastSample: null,
+      lastGaltonPath: null
+    };
+  }
+
+  function pushWelford(state, x) {
+    state.trials += 1;
+    const delta = x - state.empMean;
+    state.empMean += delta / state.trials;
+    const delta2 = x - state.empMean;
+    state.m2 += delta * delta2;
+    state.lastSample = x;
+  }
+
+  function runTrials(state, batchSize, nextU32) {
+    const add = Math.max(0, Math.min(batchSize, MAX_TOTAL_TRIALS - state.trials));
+    if (add <= 0) return state;
+
+    if (state.kind === 'coins') {
+      const n = state.param;
+      let bitPool = 0;
+      let bitsLeft = 0;
+      for (let t = 0; t < add; t++) {
+        let heads = 0;
+        for (let i = 0; i < n; i++) {
+          if (bitsLeft === 0) {
+            bitPool = nextU32();
+            bitsLeft = 32;
+          }
+          heads += bitPool & 1;
+          bitPool >>>= 1;
+          bitsLeft -= 1;
+        }
+        state.bins[heads].count += 1;
+        pushWelford(state, heads);
+      }
+    } else if (state.kind === 'galton') {
+      const r = state.param;
+      let bitPool = 0;
+      let bitsLeft = 0;
+      for (let t = 0; t < add; t++) {
+        let rights = 0;
+        const recordPath = t === add - 1;
+        const path = recordPath ? [0] : null;
+        for (let i = 0; i < r; i++) {
+          if (bitsLeft === 0) {
+            bitPool = nextU32();
+            bitsLeft = 32;
+          }
+          const step = bitPool & 1;
+          rights += step;
+          bitPool >>>= 1;
+          bitsLeft -= 1;
+          if (recordPath) path.push(rights);
+        }
+        state.bins[rights].count += 1;
+        pushWelford(state, rights);
+        if (recordPath) state.lastGaltonPath = path;
+      }
+    } else if (state.kind === 'dice') {
+      const k = state.param;
+      for (let t = 0; t < add; t++) {
+        let sum = 0;
+        for (let i = 0; i < k; i++) {
+          sum += randomIntBelow(6, nextU32) + 1;
+        }
+        state.bins[sum - k].count += 1;
+        pushWelford(state, sum);
+      }
+    } else {
+      // Box-Muller generating pairs of independent N(0, 1) variates
+      const bCount = state.bins.length;
+      const w = state.binWidth;
+      let spare = null;
+      for (let t = 0; t < add; t++) {
+        let z;
+        if (spare !== null) {
+          z = spare;
+          spare = null;
+        } else {
+          const u1 = nextUniformOpen0Closed1(nextU32);
+          const u2 = nextUniformOpen0Closed1(nextU32);
+          const mag = Math.sqrt(-2 * Math.log(u1));
+          const angle = 2 * Math.PI * u2;
+          z = mag * Math.cos(angle);
+          spare = mag * Math.sin(angle);
+        }
+        let bIdx = Math.floor((z + NORMAL_RANGE) / w);
+        if (bIdx < 0) bIdx = 0;
+        else if (bIdx >= bCount) bIdx = bCount - 1;
+        state.bins[bIdx].count += 1;
+        pushWelford(state, z);
+      }
+    }
+
+    return state;
+  }
+
+  function summarizeState(state) {
+    const n = state.trials;
+    const hasTrials = n > 0;
+    const empMean = hasTrials ? state.empMean : null;
+    const empSd = n > 1 ? Math.sqrt(state.m2 / n) : null; // Population SD matching theoretical distribution sigma
+    let maxAbsDiff = hasTrials ? 0 : null;
+    const rows = state.bins.map(b => {
+      const empProb = hasTrials ? b.count / n : null;
+      const diff = hasTrials ? empProb - b.prob : null;
+      if (hasTrials) {
+        const absD = Math.abs(diff);
+        if (absD > maxAbsDiff) maxAbsDiff = absD;
+      }
+      return {
+        label: b.label,
+        count: b.count,
+        empProb,
+        theoProb: b.prob,
+        diff
+      };
+    });
+
+    return {
+      trials: n,
+      empMean,
+      theoMean: state.theoMean,
+      empSd,
+      theoSd: state.theoSd,
+      maxAbsDiff,
+      rows
+    };
+  }
+
+  function csvSafeCell(val) {
+    let s = String(val ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+
+  function formatLabPlainText(state, labels = {}) {
+    const s = summarizeState(state);
+    const lines = [
+      `${labels.expName || state.kind} (n = ${s.trials})`,
+      `Mean: ${s.empMean !== null ? s.empMean.toFixed(4) : '—'} (Theory: ${s.theoMean.toFixed(4)})`,
+      `SD:   ${s.empSd !== null ? s.empSd.toFixed(4) : '—'} (Theory: ${s.theoSd.toFixed(4)})`,
+      `Max |ΔP|: ${s.maxAbsDiff !== null ? `${(s.maxAbsDiff * 100).toFixed(2)}%` : '—'}`,
+      '---',
+      [labels.colBin || 'Bin', labels.colCount || 'Count', labels.colEmp || 'Empirical%', labels.colTheo || 'Theory%'].join('\t')
+    ];
+    for (const r of s.rows) {
+      lines.push([
+        r.label,
+        String(r.count),
+        r.empProb !== null ? `${(r.empProb * 100).toFixed(2)}%` : '—',
+        `${(r.theoProb * 100).toFixed(2)}%`
+      ].join('\t'));
+    }
+    return lines.join('\n');
+  }
+
+  function formatLabCsv(state, labels = {}) {
+    const s = summarizeState(state);
+    const head = [
+      labels.colBin || 'Bin',
+      labels.colCount || 'Count',
+      labels.colEmp || 'EmpiricalProb',
+      labels.colTheo || 'TheoreticalProb',
+      labels.colDiff || 'DeltaProb'
+    ];
+    const lines = [head.map(csvSafeCell).join(',')];
+    for (const r of s.rows) {
+      lines.push([
+        r.label,
+        String(r.count),
+        r.empProb !== null ? r.empProb.toFixed(6) : '',
+        r.theoProb.toFixed(6),
+        r.diff !== null ? r.diff.toFixed(6) : ''
+      ].map(csvSafeCell).join(','));
+    }
+    return '\uFEFF' + lines.join('\r\n') + '\r\n';
+  }
+
+  return {
+    MAX_TOTAL_TRIALS,
+    EXP_BOUNDS,
+    createCryptoPrng,
+    randomIntBelow,
+    normalizeDigits,
+    validateExperimentSpec,
+    binomialPmf,
+    diceSumPmf,
+    stdNormalCdf,
+    createExperimentState,
+    runTrials,
+    summarizeState,
+    csvSafeCell,
+    formatLabPlainText,
+    formatLabCsv
+  };
+});
+</script>
+<script>
+'use strict';
+
+(() => {
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const el = id => document.getElementById(id);
+  const langStorageKey = 'probability-lab.language';
+  const prefsStorageKey = 'probability-lab.prefs';
+
+  const languageSelect = el('language');
+  const helpDialog = el('helpDialog');
+  const toast = el('toast');
+
+  const expModeGroup = el('expModeGroup');
+  const expBtns = [el('expCoinsBtn'), el('expDiceBtn'), el('expGaltonBtn'), el('expNormalBtn')];
+
+  const statTrialsVal = el('statTrialsVal');
+  const statMeanVal = el('statMeanVal');
+  const statSdVal = el('statSdVal');
+  const statMaxDiffVal = el('statMaxDiffVal');
+  const chartBox = el('chartBox');
+  const distSvg = el('distSvg');
+
+  const manualCopyBox = el('manualCopyBox');
+  const manualCopyArea = el('manualCopyArea');
+  const validationMsg = el('validationMsg');
+
+  const run1000Btn = el('run1000Btn');
+  const run1Btn = el('run1Btn');
+  const run100Btn = el('run100Btn');
+  const run10000Btn = el('run10000Btn');
+  const resetTrialsBtn = el('resetTrialsBtn');
+
+  const settingsPanel = el('settingsPanel');
+  const paramLabel = el('paramLabel');
+  const paramDec = el('paramDec');
+  const paramInc = el('paramInc');
+  const paramInput = el('paramInput');
+  const formulaNote = el('formulaNote');
+  const binsTableBlock = el('binsTableBlock');
+  const binsTbody = el('binsTbody');
+  const copyStatsBtn = el('copyStatsBtn');
+  const exportCsvBtn = el('exportCsvBtn');
+
+  let toastTimer = 0;
+  function showToast(message, durationMs = 1800) {
+    if (!toast) return;
+    clearTimeout(toastTimer);
+    toast.textContent = String(message ?? '');
+    if (typeof toast.showPopover === 'function') {
+      try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      try { toast.showPopover(); } catch {}
+    }
+    toast.classList.add('show');
+    toastTimer = setTimeout(() => {
+      toast.classList.remove('show');
+      if (typeof toast.hidePopover === 'function') {
+        try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+      }
+    }, durationMs);
+  }
+
+  let choice = '';
+  try { choice = matchLanguage(new URLSearchParams(location.search).get('lang')) || ''; } catch {}
+  if (!choice) {
+    try { choice = matchLanguage(localStorage.getItem(langStorageKey)) || ''; } catch {}
+  }
+
+  function currentLang() {
+    return choice || detectLanguage(navigator.languages, navigator.language);
+  }
+
+  function T() {
+    return messages[currentLang()] || messages.en;
+  }
+
+  function fmt(template, vars = {}) {
+    return String(template || '').replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined ? String(vars[k]) : `{${k}}`));
+  }
+
+  el('version').textContent = typeof RELEASE === 'string' ? RELEASE : 'v001';
+  languageSelect.add(new Option('', 'auto'));
+  for (const [code, text] of Object.entries(messages)) {
+    languageSelect.add(new Option(text.name, code));
+  }
+
+  let sharedCryptoNext = null;
+  function getCryptoNext() {
+    if (!sharedCryptoNext) sharedCryptoNext = ProbCore.createCryptoPrng(globalThis.crypto);
+    return sharedCryptoNext;
+  }
+
+  let currentKind = 'coins';
+  const savedParams = {
+    coins: '10',
+    dice: '3',
+    galton: '12',
+    normal: '21'
+  };
+
+  let labState = null;
+  let isValidState = true;
+  let hasUserInteracted = false;
+
+  globalThis.webAppCanReload = () => !hasUserInteracted;
+
+  function expDisplayName(kind, t) {
+    if (kind === 'dice') return t.expDice;
+    if (kind === 'galton') return t.expGalton;
+    if (kind === 'normal') return t.expNormal;
+    return t.expCoins;
+  }
+
+  function syncParamLabel() {
+    const t = T();
+    if (currentKind === 'dice') paramLabel.textContent = t.paramDiceLabel;
+    else if (currentKind === 'galton') paramLabel.textContent = t.paramGaltonLabel;
+    else if (currentKind === 'normal') paramLabel.textContent = t.paramNormalLabel;
+    else paramLabel.textContent = t.paramCoinsLabel;
+  }
+
+  function syncStepperButtons() {
+    const bounds = ProbCore.EXP_BOUNDS[currentKind] || ProbCore.EXP_BOUNDS.coins;
+    const norm = ProbCore.normalizeDigits(paramInput.value);
+    const val = /^\d+$/.test(norm) ? Number(norm) : NaN;
+    paramDec.disabled = Number.isInteger(val) && val <= bounds.min;
+    paramInc.disabled = Number.isInteger(val) && val >= bounds.max;
+  }
+
+  function setKindUI(nextKind, preserveInput = false) {
+    if (!preserveInput) {
+      savedParams[currentKind] = paramInput.value;
+    }
+    currentKind = Object.prototype.hasOwnProperty.call(ProbCore.EXP_BOUNDS, nextKind) ? nextKind : 'coins';
+    for (const btn of expBtns) {
+      btn.setAttribute('aria-checked', btn.dataset.kind === currentKind ? 'true' : 'false');
+    }
+    if (!preserveInput) {
+      paramInput.value = savedParams[currentKind];
+    }
+    syncParamLabel();
+    syncStepperButtons();
+  }
+
+  function loadSafePrefs() {
+    try {
+      const raw = localStorage.getItem(prefsStorageKey);
+      if (raw) {
+        const p = JSON.parse(raw);
+        if (p && typeof p === 'object') {
+          for (const k of ['coins', 'dice', 'galton', 'normal']) {
+            if (p.savedParams && typeof p.savedParams[k] === 'string' && /^\d+$/.test(p.savedParams[k])) {
+              savedParams[k] = p.savedParams[k];
+            }
+          }
+          if (Object.prototype.hasOwnProperty.call(ProbCore.EXP_BOUNDS, p.kind)) {
+            currentKind = p.kind;
+          }
+        }
+      }
+    } catch {}
+    paramInput.value = savedParams[currentKind];
+    setKindUI(currentKind, true);
+  }
+
+  function saveSafePrefs() {
+    try {
+      localStorage.setItem(prefsStorageKey, JSON.stringify({
+        schemaVersion: 1,
+        kind: currentKind,
+        savedParams: { ...savedParams, [currentKind]: paramInput.value }
+      }));
+    } catch {}
+  }
+
+  function svgEl(tag, attrs = {}) {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      node.setAttribute(k, String(v));
+    }
+    return node;
+  }
+
+  function renderChart(summary) {
+    distSvg.replaceChildren();
+    if (!isValidState || !labState || !summary) {
+      if (chartBox) chartBox.hidden = true;
+      distSvg.setAttribute('hidden', '');
+      return;
+    }
+    if (chartBox) chartBox.hidden = false;
+    distSvg.removeAttribute('hidden');
+
+    const isCompactLandscape = window.innerWidth >= 700 && window.innerHeight <= 500;
+    const boxRect = chartBox ? chartBox.getBoundingClientRect() : null;
+    const measuredW = boxRect && boxRect.width > 160 ? Math.round(boxRect.width - 20) : 580;
+    const W = Math.max(260, Math.min(620, measuredW));
+    const H = isCompactLandscape ? 100 : (W < 380 ? 204 : 246);
+    distSvg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+    const isGalton = labState.kind === 'galton';
+    const padL = W < 380 ? 38 : 44;
+    const padR = 12;
+    const bottomAxisReserve = isCompactLandscape ? 16 : 22;
+    const plotTop = isGalton ? (isCompactLandscape ? 38 : Math.round(H * 0.38)) : (isCompactLandscape ? 10 : 16);
+    const plotBottom = H - bottomAxisReserve;
+    const plotW = W - padL - padR;
+    const plotH = Math.max(28, plotBottom - plotTop);
+
+    const rows = summary.rows;
+    const binCount = rows.length;
+    const slotW = plotW / Math.max(1, binCount);
+
+    let maxProb = 0.05;
+    for (const r of rows) {
+      if (r.empProb !== null && r.empProb > maxProb) maxProb = r.empProb;
+      if (r.theoProb > maxProb) maxProb = r.theoProb;
+    }
+    maxProb = Math.min(1, maxProb * 1.14);
+
+    // Optional Galton peg pyramid & latest ball bounce trajectory in top zone
+    if (isGalton) {
+      const R = labState.param;
+      const pegTop = isCompactLandscape ? 5 : 11;
+      const pegBot = plotTop - (isCompactLandscape ? 5 : 10);
+      const rowStepY = (pegBot - pegTop) / Math.max(1, R);
+      const pegRadius = isCompactLandscape ? 1.3 : (R > 12 || W < 360 ? 1.7 : 2.2);
+
+      for (let r = 0; r < R; r++) {
+        const py = pegTop + r * rowStepY;
+        for (let k = 0; k <= r; k++) {
+          const virtualBin = k + (R - r) * 0.5;
+          const px = padL + (virtualBin + 0.5) * slotW;
+          distSvg.append(svgEl('circle', {
+            cx: px.toFixed(1),
+            cy: py.toFixed(1),
+            r: pegRadius,
+            fill: '#a6a193'
+          }));
+        }
+      }
+
+      if (Array.isArray(labState.lastGaltonPath) && labState.lastGaltonPath.length === R + 1) {
+        const pts = [];
+        for (let r = 0; r <= R; r++) {
+          const k = labState.lastGaltonPath[r];
+          const virtualBin = k + (R - r) * 0.5;
+          const px = padL + (virtualBin + 0.5) * slotW;
+          const py = r < R ? (pegTop + r * rowStepY) : (pegBot + (isCompactLandscape ? 2 : 5));
+          pts.push(`${px.toFixed(1)},${py.toFixed(1)}`);
+        }
+        distSvg.append(svgEl('polyline', {
+          points: pts.join(' '),
+          fill: 'none',
+          stroke: '#c58b2a',
+          'stroke-width': isCompactLandscape ? '1.6' : '2',
+          'stroke-linecap': 'round',
+          'stroke-linejoin': 'round'
+        }));
+        const finalBin = labState.lastGaltonPath[R];
+        const finalX = padL + (finalBin + 0.5) * slotW;
+        distSvg.append(svgEl('circle', {
+          cx: finalX.toFixed(1),
+          cy: (pegBot + (isCompactLandscape ? 2 : 5)).toFixed(1),
+          r: isCompactLandscape ? '2.5' : '3.5',
+          fill: '#c58b2a'
+        }));
+      }
+    }
+
+    const tickFontSize = isCompactLandscape ? '10' : '10.8';
+    const yTicks = isCompactLandscape ? [0, 1] : [0, 0.5, 1];
+    for (const frac of yTicks) {
+      const y = plotBottom - frac * plotH;
+      distSvg.append(svgEl('line', {
+        x1: padL,
+        y1: y.toFixed(1),
+        x2: W - padR,
+        y2: y.toFixed(1),
+        stroke: frac === 0 ? '#bdb8a8' : '#e3dfd3',
+        'stroke-width': frac === 0 ? '1.3' : '1'
+      }));
+      const pctTxt = `${(maxProb * frac * 100).toFixed(maxProb * frac < 0.08 && frac > 0 ? 1 : 0)}%`;
+      const lbl = svgEl('text', {
+        x: padL - 5,
+        y: (y + 3.5).toFixed(1),
+        'text-anchor': 'end',
+        fill: '#58615b',
+        'font-size': tickFontSize
+      });
+      lbl.textContent = pctTxt;
+      distSvg.append(lbl);
+    }
+
+    // Empirical bars
+    const barGap = binCount > 22 || W < 360 ? 1.2 : 2.6;
+    const barW = Math.max(2, slotW - barGap * 2);
+    for (let i = 0; i < binCount; i++) {
+      const r = rows[i];
+      const empP = r.empProb || 0;
+      const h = Math.max(0, (empP / maxProb) * plotH);
+      const x = padL + i * slotW + (slotW - barW) / 2;
+      const y = plotBottom - h;
+      if (h > 0.4) {
+        distSvg.append(svgEl('rect', {
+          x: x.toFixed(1),
+          y: y.toFixed(1),
+          width: barW.toFixed(1),
+          height: h.toFixed(1),
+          rx: Math.min(3, barW / 3).toFixed(1),
+          fill: '#2f4d43',
+          opacity: '0.86'
+        }));
+      }
+    }
+
+    // Theoretical curve + dots
+    const theoPts = [];
+    for (let i = 0; i < binCount; i++) {
+      const cx = padL + (i + 0.5) * slotW;
+      const cy = plotBottom - (rows[i].theoProb / maxProb) * plotH;
+      theoPts.push([cx, cy]);
+    }
+
+    if (theoPts.length > 1) {
+      distSvg.append(svgEl('polyline', {
+        points: theoPts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' '),
+        fill: 'none',
+        stroke: '#c58b2a',
+        'stroke-width': isCompactLandscape ? '1.8' : '2.2',
+        'stroke-linejoin': 'round',
+        'stroke-linecap': 'round'
+      }));
+    }
+
+    const dotR = isCompactLandscape ? '2.1' : (binCount > 25 || W < 350 ? '2.3' : '3.1');
+    for (const [cx, cy] of theoPts) {
+      distSvg.append(svgEl('circle', {
+        cx: cx.toFixed(1),
+        cy: cy.toFixed(1),
+        r: dotR,
+        fill: '#c58b2a',
+        stroke: '#fffef9',
+        'stroke-width': '1'
+      }));
+    }
+
+    // X-axis tick labels (adaptive stride based on actual pixel slot width so labels never crowd or shrink)
+    const minPxPerLabel = labState.kind === 'normal' ? 38 : 22;
+    const stride = Math.max(1, Math.ceil(minPxPerLabel / Math.max(1, slotW)));
+    for (let i = 0; i < binCount; i++) {
+      if (i % stride !== 0 && i !== binCount - 1) continue;
+      if (i === binCount - 1 && stride > 1 && ((binCount - 1) % stride) * slotW < minPxPerLabel * 0.65) continue;
+      const cx = padL + (i + 0.5) * slotW;
+      const tNode = svgEl('text', {
+        x: cx.toFixed(1),
+        y: (plotBottom + (isCompactLandscape ? 12.5 : 15.5)).toFixed(1),
+        'text-anchor': 'middle',
+        fill: '#58615b',
+        'font-size': tickFontSize
+      });
+      tNode.textContent = rows[i].label;
+      distSvg.append(tNode);
+    }
+  }
+
+  function formatFormulaText() {
+    if (!labState) return '—';
+    const p = labState.param;
+    const mu = labState.theoMean.toFixed(2);
+    const sd = labState.theoSd.toFixed(3);
+    if (labState.kind === 'coins') return `Binomial(N = ${p}, p = 0.5) · μ = ${mu} · σ = ${sd}`;
+    if (labState.kind === 'galton') return `Galton(R = ${p} rows, p = 0.5) · μ = ${mu} · σ = ${sd}`;
+    if (labState.kind === 'dice') return `Sum(${p}d6, range ${p}..${6 * p}) · μ = ${mu} · σ = ${sd}`;
+    return `Box–Muller N(0, 1) (${p} bins, [-3.5, +3.5]) · μ = 0.00 · σ = 1.000`;
+  }
+
+  function renderAll() {
+    const t = T();
+    binsTbody.replaceChildren();
+
+    if (!isValidState || !labState) {
+      statTrialsVal.textContent = '—';
+      statMeanVal.textContent = '—';
+      statSdVal.textContent = '—';
+      statMaxDiffVal.textContent = '—';
+      formulaNote.textContent = '—';
+      if (binsTableBlock) binsTableBlock.hidden = true;
+      renderChart(null);
+      for (const b of [run1000Btn, run1Btn, run100Btn, run10000Btn, resetTrialsBtn, copyStatsBtn, exportCsvBtn]) {
+        b.disabled = true;
+      }
+      return;
+    }
+
+    if (binsTableBlock) binsTableBlock.hidden = false;
+    const summary = ProbCore.summarizeState(labState);
+    const hasTrials = summary.trials > 0;
+    const atCap = summary.trials >= ProbCore.MAX_TOTAL_TRIALS;
+
+    run1000Btn.disabled = atCap;
+    run1Btn.disabled = atCap;
+    run100Btn.disabled = atCap;
+    run10000Btn.disabled = atCap;
+    resetTrialsBtn.disabled = !hasTrials;
+    copyStatsBtn.disabled = !hasTrials;
+    exportCsvBtn.disabled = !hasTrials;
+
+    statTrialsVal.textContent = summary.trials.toLocaleString('en-US');
+    statMeanVal.textContent = hasTrials
+      ? `${summary.empMean.toFixed(2)} / ${summary.theoMean.toFixed(2)}`
+      : `— / ${summary.theoMean.toFixed(2)}`;
+    statSdVal.textContent = summary.trials > 1
+      ? `${summary.empSd.toFixed(2)} / ${summary.theoSd.toFixed(2)}`
+      : `— / ${summary.theoSd.toFixed(2)}`;
+    statMaxDiffVal.textContent = hasTrials
+      ? `${(summary.maxAbsDiff * 100).toFixed(2)}%`
+      : '—';
+
+    formulaNote.textContent = formatFormulaText();
+    renderChart(summary);
+
+    const frag = document.createDocumentFragment();
+    for (const r of summary.rows) {
+      const tr = document.createElement('tr');
+      const tdBin = document.createElement('td');
+      tdBin.dir = 'ltr';
+      tdBin.textContent = r.label;
+
+      const tdCnt = document.createElement('td');
+      tdCnt.dir = 'ltr';
+      tdCnt.textContent = String(r.count);
+
+      const tdEmp = document.createElement('td');
+      tdEmp.dir = 'ltr';
+      tdEmp.textContent = hasTrials ? `${(r.empProb * 100).toFixed(2)}%` : '—';
+
+      const tdTheo = document.createElement('td');
+      tdTheo.dir = 'ltr';
+      tdTheo.textContent = `${(r.theoProb * 100).toFixed(2)}%`;
+
+      const tdDiff = document.createElement('td');
+      tdDiff.dir = 'ltr';
+      if (!hasTrials) {
+        tdDiff.textContent = '—';
+      } else {
+        const pctDiff = r.diff * 100;
+        tdDiff.textContent = `${pctDiff >= 0 ? '+' : ''}${pctDiff.toFixed(2)}%`;
+      }
+
+      tr.append(tdBin, tdCnt, tdEmp, tdTheo, tdDiff);
+      frag.append(tr);
+    }
+    binsTbody.append(frag);
+    distSvg.setAttribute('aria-label', `${expDisplayName(currentKind, t)} (n = ${summary.trials})`);
+  }
+
+  function rebuildExperiment(initialTrials = 500, recordInteraction = true) {
+    manualCopyBox.hidden = true;
+    syncStepperButtons();
+    paramInput.removeAttribute('aria-invalid');
+
+    const v = ProbCore.validateExperimentSpec(currentKind, paramInput.value);
+    if (!v.ok) {
+      isValidState = false;
+      labState = null;
+      paramInput.setAttribute('aria-invalid', 'true');
+      validationMsg.textContent = fmt(T().errParamRange, { min: v.min, max: v.max });
+      validationMsg.hidden = false;
+      renderAll();
+      return;
+    }
+
+    if (recordInteraction) hasUserInteracted = true;
+
+    try {
+      const st = ProbCore.createExperimentState(v.spec);
+      if (initialTrials > 0) {
+        ProbCore.runTrials(st, initialTrials, getCryptoNext());
+      }
+      labState = st;
+    } catch (err) {
+      if (err && err.code === 'ERR_NO_WEB_CRYPTO') {
+        isValidState = false;
+        labState = null;
+        validationMsg.textContent = T().errNoCrypto;
+        validationMsg.hidden = false;
+        renderAll();
+      }
+      return;
+    }
+
+    isValidState = true;
+    savedParams[currentKind] = String(v.spec.param);
+    validationMsg.hidden = true;
+    validationMsg.textContent = '';
+    saveSafePrefs();
+    renderAll();
+  }
+
+  function executeBatch(batchSize) {
+    if (!isValidState || !labState) return;
+    hasUserInteracted = true;
+    manualCopyBox.hidden = true;
+    try {
+      ProbCore.runTrials(labState, batchSize, getCryptoNext());
+      renderAll();
+    } catch (err) {
+      if (err && err.code === 'ERR_NO_WEB_CRYPTO') {
+        validationMsg.textContent = T().errNoCrypto;
+        validationMsg.hidden = false;
+      }
+    }
+  }
+
+  // R151 / R189 / R259: Three-tier honest copy
+  let activeCopySeq = 0;
+  async function copyTextHonest(textToCopy, successMsg) {
+    const t = T();
+    const str = String(textToCopy ?? '');
+    if (!str) return false;
+    const mySeq = ++activeCopySeq;
+
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      try {
+        await navigator.clipboard.writeText(str);
+        if (mySeq !== activeCopySeq) return false;
+        manualCopyBox.hidden = true;
+        showToast(successMsg || t.copiedToast);
+        return true;
+      } catch {
+        if (mySeq !== activeCopySeq) return false;
+      }
+    }
+
+    const prevFocus = document.activeElement;
+    let execOk = false;
+    try {
+      const area = document.createElement('textarea');
+      area.value = str;
+      area.setAttribute('readonly', '');
+      area.style.position = 'fixed';
+      area.style.top = '0';
+      area.style.left = '0';
+      area.style.opacity = '0';
+      document.body.append(area);
+      area.focus();
+      area.select();
+      area.setSelectionRange(0, area.value.length);
+      execOk = document.execCommand('copy') === true;
+      area.remove();
+      if (prevFocus && typeof prevFocus.focus === 'function') {
+        try { prevFocus.focus(); } catch {}
+      }
+    } catch {
+      execOk = false;
+    }
+
+    if (mySeq !== activeCopySeq) return false;
+    if (execOk) {
+      manualCopyBox.hidden = true;
+      showToast(successMsg || t.copiedToast);
+      return true;
+    }
+
+    manualCopyArea.value = str;
+    manualCopyBox.hidden = false;
+    try {
+      manualCopyArea.focus();
+      manualCopyArea.select();
+    } catch {}
+    showToast(t.copyFailedToast, 2600);
+    return false;
+  }
+
+  function translate() {
+    const code = currentLang();
+    const t = messages[code] || messages.en;
+    document.documentElement.lang = code;
+    document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+    document.title = t.appName;
+
+    const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+    if (appleTitle) appleTitle.setAttribute('content', t.shortName || t.appName);
+
+    const manifestLink = el('manifestLink');
+    if (manifestLink && location.protocol !== 'file:') {
+      manifestLink.setAttribute('href', code === 'en' ? './manifest.webmanifest' : `./manifest-${code}.webmanifest`);
+    }
+
+    languageSelect.options[0].textContent = t.auto;
+    languageSelect.value = choice || 'auto';
+
+    el('language').setAttribute('aria-label', t.language);
+    el('help').setAttribute('aria-label', t.help);
+    el('close').setAttribute('aria-label', t.close);
+    el('share').setAttribute('aria-label', t.share);
+    paramDec.setAttribute('aria-label', t.decParamAria);
+    paramInc.setAttribute('aria-label', t.incParamAria);
+    if (settingsPanel && t.settingsAria) settingsPanel.setAttribute('aria-label', t.settingsAria);
+    if (expModeGroup && t.expGroupAria) expModeGroup.setAttribute('aria-label', t.expGroupAria);
+
+    for (const node of document.querySelectorAll('[data-text]')) {
+      const key = node.dataset.text;
+      if (t[key]) node.textContent = t[key];
+    }
+
+    syncParamLabel();
+
+    if (!labState && isValidState) {
+      rebuildExperiment(500, false);
+    } else if (!isValidState) {
+      const v = ProbCore.validateExperimentSpec(currentKind, paramInput.value);
+      if (!v.ok) validationMsg.textContent = fmt(t.errParamRange, { min: v.min, max: v.max });
+      renderAll();
+    } else {
+      renderAll();
+    }
+
+    const moreApps = el('moreApps');
+    if (moreApps) moreApps.setAttribute('aria-label', t.moreAppsAria);
+    const fb = el('feedback');
+    if (fb && location.protocol !== 'file:') {
+      const ver = typeof RELEASE === 'string' ? RELEASE : '';
+      const params = new URLSearchParams({ app: 'probability-lab', v: ver, lang: code });
+      fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+    }
+  }
+
+  languageSelect.onchange = () => {
+    choice = matchLanguage(languageSelect.value) || '';
+    try {
+      if (choice) localStorage.setItem(langStorageKey, choice);
+      else localStorage.removeItem(langStorageKey);
+    } catch {}
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.delete('lang');
+      history.replaceState(null, '', url);
+    }
+    translate();
+  };
+
+  window.addEventListener('languagechange', () => {
+    if (!choice) translate();
+  });
+
+  el('help').onclick = () => helpDialog.showModal();
+
+  el('share').onclick = async () => {
+    const t = T();
     const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
-    const title = document.title;
-    const summary = url ? `${title} — ${url}` : title;
+    let text = t.appName;
+    if (isValidState && labState && labState.trials > 0) {
+      const s = ProbCore.summarizeState(labState);
+      text = `${t.appName} — ${expDisplayName(currentKind, t)} (n=${s.trials}, μ=${s.empMean.toFixed(2)}/${s.theoMean.toFixed(2)}, Max|ΔP|=${(s.maxAbsDiff * 100).toFixed(2)}%)`;
+    }
     if (typeof navigator.share === 'function') {
       try {
-        await navigator.share(url ? { title, text: title, url } : { title, text: title });
+        await navigator.share(url ? { title: t.appName, text, url } : { title: t.appName, text });
         return;
       } catch (err) {
         if (err && err.name === 'AbortError') return;
       }
     }
-    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-      try {
-        await navigator.clipboard.writeText(summary);
-        showToast(t.shareCopied);
-        return;
-      } catch {}
-    }
-    try {
-      const area = document.createElement('textarea');
-      area.value = summary;
-      area.setAttribute('readonly', '');
-      area.style.position = 'fixed';
-      area.style.opacity = '0';
-      document.body.append(area);
-      area.select();
-      const ok = document.execCommand('copy');
-      area.remove();
-      showToast(ok ? t.shareCopied : t.shareFailed);
-    } catch {
-      showToast(t.shareFailed);
-    }
+    await copyTextHonest(url ? `${text}\n${url}` : text, url ? t.shareCopied : t.copiedToast);
   };
-}
-translate();
 
-// Replace this demo with the actual tool.
-let count = 0;
-globalThis.webAppCanReload = () => count === 0;
-const show = n => { count = n; el('value').textContent = String(n); };
-el('add').onclick = () => show(count + 1);
-el('subtract').onclick = () => show(count - 1);
-el('reset').onclick = () => show(0);
+  for (const btn of expBtns) {
+    btn.onclick = () => {
+      if (btn.dataset.kind === currentKind) return;
+      setKindUI(btn.dataset.kind, false);
+      rebuildExperiment(500, true);
+    };
+  }
+
+  run1000Btn.onclick = () => executeBatch(1000);
+  run1Btn.onclick = () => executeBatch(1);
+  run100Btn.onclick = () => executeBatch(100);
+  run10000Btn.onclick = () => executeBatch(10000);
+  resetTrialsBtn.onclick = () => rebuildExperiment(0, true);
+
+  function adjustParam(delta) {
+    const bounds = ProbCore.EXP_BOUNDS[currentKind] || ProbCore.EXP_BOUNDS.coins;
+    const norm = ProbCore.normalizeDigits(paramInput.value);
+    const cur = /^\d+$/.test(norm) ? Number(norm) : bounds.def;
+    const step = currentKind === 'normal' ? delta * 2 : delta;
+    paramInput.value = String(Math.min(bounds.max, Math.max(bounds.min, cur + step)));
+    rebuildExperiment(500, true);
+  }
+
+  paramDec.onclick = () => adjustParam(-1);
+  paramInc.onclick = () => adjustParam(1);
+
+  paramInput.addEventListener('input', () => rebuildExperiment(500, true));
+
+  copyStatsBtn.onclick = () => {
+    if (!isValidState || !labState) return;
+    const t = T();
+    const txt = ProbCore.formatLabPlainText(labState, {
+      expName: expDisplayName(currentKind, t),
+      colBin: t.colBin,
+      colCount: t.colCount,
+      colEmp: t.colEmpirical,
+      colTheo: t.colTheory
+    });
+    copyTextHonest(txt, t.copiedToast);
+  };
+
+  exportCsvBtn.onclick = () => {
+    if (!isValidState || !labState) return;
+    const t = T();
+    const csv = ProbCore.formatLabCsv(labState, {
+      colBin: t.colBin,
+      colCount: t.colCount,
+      colEmp: t.colEmpirical,
+      colTheo: t.colTheory,
+      colDiff: 'Delta'
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `probability-lab-${currentKind}.csv`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    showToast(t.exportedCsvToast);
+  };
+
+  let resizeRaf = 0;
+  window.addEventListener('resize', () => {
+    if (!isValidState || !labState) return;
+    cancelAnimationFrame(resizeRaf);
+    resizeRaf = requestAnimationFrame(() => {
+      if (isValidState && labState) renderChart(ProbCore.summarizeState(labState));
+    });
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.code !== 'Space' || e.repeat) return;
+    if (helpDialog.open) return;
+    const active = document.activeElement;
+    const tag = active ? active.tagName : '';
+    const isActiveSegRadio = tag === 'BUTTON' && active.getAttribute('role') === 'radio' && active.getAttribute('aria-checked') === 'true';
+    if (!isActiveSegRadio && ['INPUT', 'TEXTAREA', 'SELECT', 'BUTTON', 'SUMMARY', 'A'].includes(tag)) return;
+    if (!run1000Btn.disabled) {
+      e.preventDefault();
+      executeBatch(1000);
+    }
+  });
+
+  loadSafePrefs();
+  translate();
+})();
 </script>
 </body>
 </html>
