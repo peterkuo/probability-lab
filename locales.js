@@ -71,7 +71,8 @@ const messages = {
     "copyFailedToast": "Copy manually from the box below.",
     "exportedCsvToast": "CSV downloaded.",
     "errParamRange": "Enter a whole number between {min} and {max}.",
-    "errNoCrypto": "Web Crypto API is unavailable in this browser."
+    "errNoCrypto": "Web Crypto API is unavailable in this browser.",
+    "shareApp": "Share this app"
   },
   "zh-TW": {
     "name": "繁體中文",
@@ -143,7 +144,8 @@ const messages = {
     "copyFailedToast": "請從下方文字框手動複製。",
     "exportedCsvToast": "已下載 CSV 檔案。",
     "errParamRange": "請輸入 {min} 至 {max} 之間的整數。",
-    "errNoCrypto": "此瀏覽器不支援 Web Crypto API。"
+    "errNoCrypto": "此瀏覽器不支援 Web Crypto API。",
+    "shareApp": "分享這個 App"
   },
   "zh-CN": {
     "name": "简体中文",
@@ -215,7 +217,8 @@ const messages = {
     "copyFailedToast": "请从下方文本框手动复制。",
     "exportedCsvToast": "已下载 CSV 文件。",
     "errParamRange": "请输入 {min} 到 {max} 之间的整数。",
-    "errNoCrypto": "当前浏览器不支持 Web Crypto API。"
+    "errNoCrypto": "当前浏览器不支持 Web Crypto API。",
+    "shareApp": "分享这个 App"
   },
   "ja": {
     "name": "日本語",
@@ -287,7 +290,8 @@ const messages = {
     "copyFailedToast": "下の欄から手動でコピーしてください。",
     "exportedCsvToast": "CSV をダウンロードしました。",
     "errParamRange": "{min}〜{max} の整数を入力してください。",
-    "errNoCrypto": "このブラウザでは Web Crypto API を利用できません。"
+    "errNoCrypto": "このブラウザでは Web Crypto API を利用できません。",
+    "shareApp": "このアプリを共有"
   },
   "ko": {
     "name": "한국어",
@@ -359,7 +363,8 @@ const messages = {
     "copyFailedToast": "아래 상자에서 직접 복사해 주세요.",
     "exportedCsvToast": "CSV 파일을 다운로드했습니다.",
     "errParamRange": "{min}~{max} 사이의 정수를 입력하세요.",
-    "errNoCrypto": "이 브라우저에서 Web Crypto API를 사용할 수 없습니다."
+    "errNoCrypto": "이 브라우저에서 Web Crypto API를 사용할 수 없습니다.",
+    "shareApp": "이 앱 공유하기"
   },
   "es": {
     "name": "Español",
@@ -431,7 +436,8 @@ const messages = {
     "copyFailedToast": "Copie manualmente desde el cuadro inferior.",
     "exportedCsvToast": "CSV descargado.",
     "errParamRange": "Ingrese un entero entre {min} y {max}.",
-    "errNoCrypto": "Web Crypto API no disponible."
+    "errNoCrypto": "Web Crypto API no disponible.",
+    "shareApp": "Compartir esta app"
   },
   "pt": {
     "name": "Português",
@@ -503,7 +509,8 @@ const messages = {
     "copyFailedToast": "Copie manualmente da caixa abaixo.",
     "exportedCsvToast": "CSV transferido.",
     "errParamRange": "Introduza um inteiro entre {min} e {max}.",
-    "errNoCrypto": "Web Crypto API indisponível."
+    "errNoCrypto": "Web Crypto API indisponível.",
+    "shareApp": "Compartilhar este app"
   },
   "fr": {
     "name": "Français",
@@ -575,7 +582,8 @@ const messages = {
     "copyFailedToast": "Copiez manuellement depuis la zone ci-dessous.",
     "exportedCsvToast": "CSV téléchargé.",
     "errParamRange": "Entrez un entier entre {min} et {max}.",
-    "errNoCrypto": "Web Crypto API indisponible."
+    "errNoCrypto": "Web Crypto API indisponible.",
+    "shareApp": "Partager cette app"
   },
   "de": {
     "name": "Deutsch",
@@ -647,7 +655,8 @@ const messages = {
     "copyFailedToast": "Bitte unten manuell kopieren.",
     "exportedCsvToast": "CSV heruntergeladen.",
     "errParamRange": "Ganze Zahl zwischen {min} und {max} eingeben.",
-    "errNoCrypto": "Web Crypto API nicht verfügbar."
+    "errNoCrypto": "Web Crypto API nicht verfügbar.",
+    "shareApp": "Diese App teilen"
   },
   "it": {
     "name": "Italiano",
@@ -719,7 +728,8 @@ const messages = {
     "copyFailedToast": "Copia manualmente dal riquadro sottostante.",
     "exportedCsvToast": "CSV scaricato.",
     "errParamRange": "Inserisci un intero tra {min} e {max}.",
-    "errNoCrypto": "Web Crypto API non disponibile."
+    "errNoCrypto": "Web Crypto API non disponibile.",
+    "shareApp": "Condividi questa app"
   },
   "ru": {
     "name": "Русский",
@@ -791,7 +801,8 @@ const messages = {
     "copyFailedToast": "Скопируйте вручную из поля ниже.",
     "exportedCsvToast": "CSV загружен.",
     "errParamRange": "Введите целое число от {min} до {max}.",
-    "errNoCrypto": "Web Crypto API недоступен."
+    "errNoCrypto": "Web Crypto API недоступен.",
+    "shareApp": "Поделиться приложением"
   },
   "tr": {
     "name": "Türkçe",
@@ -863,7 +874,8 @@ const messages = {
     "copyFailedToast": "Aşağıdaki kutudan manuel kopyalayın.",
     "exportedCsvToast": "CSV indirildi.",
     "errParamRange": "{min} ile {max} arasında bir tam sayı girin.",
-    "errNoCrypto": "Web Crypto API kullanılamıyor."
+    "errNoCrypto": "Web Crypto API kullanılamıyor.",
+    "shareApp": "Bu uygulamayı paylaş"
   },
   "ar": {
     "name": "العربية",
@@ -935,7 +947,8 @@ const messages = {
     "copyFailedToast": "انسخ يدويًا من المربع أدناه.",
     "exportedCsvToast": "تم تنزيل ملف CSV.",
     "errParamRange": "أدخل عددًا صحيحًا بين {min} و {max}.",
-    "errNoCrypto": "واجهة Web Crypto غير متوفرة."
+    "errNoCrypto": "واجهة Web Crypto غير متوفرة.",
+    "shareApp": "شارك هذا التطبيق"
   },
   "hi": {
     "name": "हिन्दी",
@@ -1007,7 +1020,8 @@ const messages = {
     "copyFailedToast": "नीचे दिए बॉक्स से मैन्युअल कॉपी करें।",
     "exportedCsvToast": "CSV डाउनलोड हो गई।",
     "errParamRange": "{min} और {max} के बीच पूर्णांक दर्ज करें।",
-    "errNoCrypto": "Web Crypto API उपलब्ध नहीं है।"
+    "errNoCrypto": "Web Crypto API उपलब्ध नहीं है।",
+    "shareApp": "यह ऐप शेयर करें"
   },
   "bn": {
     "name": "বাংলা",
@@ -1079,7 +1093,8 @@ const messages = {
     "copyFailedToast": "নিচের বক্স থেকে ম্যানুয়ালি কপি করুন।",
     "exportedCsvToast": "CSV ডাউনলোড হয়েছে।",
     "errParamRange": "{min} থেকে {max} এর মধ্যে পূর্ণসংখ্যা লিখুন।",
-    "errNoCrypto": "Web Crypto API পাওয়া যায়নি।"
+    "errNoCrypto": "Web Crypto API পাওয়া যায়নি।",
+    "shareApp": "এই অ্যাপটি শেয়ার করুন"
   },
   "id": {
     "name": "Bahasa Indonesia",
@@ -1151,7 +1166,8 @@ const messages = {
     "copyFailedToast": "Salin secara manual dari kotak di bawah.",
     "exportedCsvToast": "CSV diunduh.",
     "errParamRange": "Masukkan bilangan bulat antara {min} dan {max}.",
-    "errNoCrypto": "Web Crypto API tidak tersedia."
+    "errNoCrypto": "Web Crypto API tidak tersedia.",
+    "shareApp": "Bagikan aplikasi ini"
   },
   "vi": {
     "name": "Tiếng Việt",
@@ -1223,7 +1239,8 @@ const messages = {
     "copyFailedToast": "Hãy sao chép thủ công từ ô bên dưới.",
     "exportedCsvToast": "Đã tải xuống CSV.",
     "errParamRange": "Nhập số nguyên từ {min} đến {max}.",
-    "errNoCrypto": "Trình duyệt không hỗ trợ Web Crypto API."
+    "errNoCrypto": "Trình duyệt không hỗ trợ Web Crypto API.",
+    "shareApp": "Chia sẻ ứng dụng này"
   },
   "th": {
     "name": "ไทย",
@@ -1295,7 +1312,8 @@ const messages = {
     "copyFailedToast": "กรุณาคัดลอกจากกล่องด้านล่างด้วยตนเอง",
     "exportedCsvToast": "ดาวน์โหลด CSV แล้ว",
     "errParamRange": "กรอกจำนวนเต็มระหว่าง {min} ถึง {max}",
-    "errNoCrypto": "เบราว์เซอร์นี้ไม่รองรับ Web Crypto API"
+    "errNoCrypto": "เบราว์เซอร์นี้ไม่รองรับ Web Crypto API",
+    "shareApp": "แชร์แอปนี้"
   }
 };
 function matchLanguage(tag) {
